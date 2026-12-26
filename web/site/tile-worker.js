@@ -4,7 +4,7 @@ let surface;
 onmessage=({data})=>{
   if(data.site){surface=makeSurface(data.site);return}
   for(const job of data){
-    const {p,index,top}=tileData(surface,job);
-    postMessage({id:job.id,p,index,top},[p.buffer,index.buffer]);
+    const {p,normal,index}=tileData(surface,job);
+    postMessage({id:job.id,p,normal,index},[p.buffer,normal.buffer,index.buffer]);
   }
 };

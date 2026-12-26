@@ -93,3 +93,38 @@ def rock_maps(out):
     length = np.sqrt(1+dx*dx+dy*dy)
     packed = np.stack([albedo, 128+127*dx/length, 128+127*dy/length, 128+53*relief], axis=-1)
     np.clip(np.rint(packed), 0, 255).astype('u1').tofile(out / 'basalt.bin')
+
+
+def relief(out):
+    """Toroidal dust, eroded rims and ejecta for sub-grid shading at grazing angles."""
+    rng = np.random.default_rng(7440)
+    n = 512
+    freq = np.fft.fftfreq(n)
+    f = freq[:, None]**2 + freq[None, :]**2
+    raw = np.fft.fft2(rng.normal(size=(n, n)))
+
+    def field(period, exponent):
+        h = np.fft.ifft2(raw*(1/period**2+f)**-exponent).real
+        return (h-h.mean())/h.std()
+
+    h = .46*field(82, 1.21) + .048*field(12, .91)
+    albedo = .10*field(64, .89) + .043*field(9, .51)
+    for _ in range(250):
+        row, col = rng.integers(n, size=2)
+        r = min(36., 2/rng.power(1.48))
+        wear = rng.uniform(.26, .95)
+        t = np.arange(-int(2*r), int(2*r)+1)
+        u, v = t[None, :]/r, t[:, None]/r
+        a = rng.uniform(.83, 1.1)
+        d = np.hypot(u*a, v/a)
+        d *= 1 + .036*np.sin(8*u-3*v)*np.sin(2*u+7*v)
+        rim = np.exp(-((d-1)/.213)**2)
+        bowl = np.maximum(0, 1-d*d)**2
+        patch = np.ix_((row+t) % n, (col+t) % n)
+        h[patch] += r*wear*(.043*rim-.238*bowl)
+        albedo[patch] += wear*(.16*rim-.13*bowl)
+    sx, sy = [(.5*(np.roll(h, 1, axis)-np.roll(h, -1, axis))) for axis in (1, 0)]
+    high = h-sum(np.roll(h, shift, axis) for shift in (-4, 4) for axis in (1, 0))*.25
+    # Signed horizontal normal, local convexity, relative reflectance.
+    pixels = np.stack((128+285*sx, 128+285*sy, 128+154*high, 174+145*albedo), axis=-1)
+    np.clip(pixels, 0, 255).astype('u1').tofile(out / "relief.bin")

@@ -9,7 +9,7 @@ const colors=['#ff725c','#7ede98','#62b9ff'];
 
 export function viewport(flying) {
   const canvas=document.getElementById('scene'),panel=canvas.parentElement;
-  const scene=new T.Scene(),camera=new T.PerspectiveCamera(38,1,.035,flying?16200:70);
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(38,1,.035,flying?40000:70);
   camera.up.set(0,0,1);
   const context=new URLSearchParams(location.search).has('cpu')?null:canvas.getContext('webgl2',{alpha:true,antialias:true});
   const lite=!context,renderer=lite?canvasRenderer(canvas,flying?[]:axes,colors):new T.WebGLRenderer({canvas,context,alpha:true,antialias:true});
@@ -57,7 +57,7 @@ export function viewport(flying) {
   }
   function render(overlay) {
     if(!changed)return;
-    changed=false;controls.update();
+    changed=false;if(controls.enabled)controls.update();
     if(lite)renderer.render(scene,camera,grid,markers,pivot.position);
     else renderer.render(scene,camera);
     const ctx=hud.getContext('2d'),W=hud.width/2,H=hud.height/2;

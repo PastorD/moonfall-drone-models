@@ -133,3 +133,23 @@ export function trace(ctx,project,s,history,point,distance) {
     ctx.fillStyle='#ffbd7d';ctx.fillText('TARGET',x-21,y-20);
   }
 }
+
+// Keep the optical axis clear. The small amber circle marks the ground at
+// the landing coordinates, even if the attitude makes it move off centre.
+export function downSight(ctx,project,w,h,state,surface,point,target) {
+  const x=w/2,y=h/2;
+  const lines=[[[-17,0],[-6,0]],[[17,0],[6,0]],[[0,-17],[0,-6]],[[0,17],[0,6]]];
+  ctx.save();ctx.translate(x,y);
+  for(const [color,width] of [['#080e16d0',3],['#f5fcff',1.25]]){
+    for(const line of lines)stroke(ctx,line,color,width);
+  }
+  ctx.restore();
+  const p=state.plan;
+  if(!target||!p)return;
+  const [a,b,ok]=project(point.set(p.east,p.north,surface.contact(p.east,p.north)));
+  if(ok&&a>0&&a<w&&b>0&&b<h){
+    ctx.lineWidth=4;dot(ctx,a,b,11,'#1a0e00a8',true);
+    ctx.lineWidth=2;dot(ctx,a,b,11,'#ffb073',true);
+    dot(ctx,a,b,2,'#ffb073');
+  }
+}

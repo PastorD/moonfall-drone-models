@@ -25,6 +25,7 @@ body:not(.flight) .flying,.flight .exploring{display:none!important}
 .flight #viewport{background:#020306}
 #scene,#hud{position:absolute;inset:0;width:100%;height:100%;display:block}
 #scene{cursor:grab;touch-action:none}#scene:active{cursor:grabbing}
+#scene.onboard,#scene.onboard:active{cursor:default;touch-action:pan-y}
 #hud{pointer-events:none}
 #loading{position:absolute;inset:40% 15% auto;text-align:center;padding:15px;color:#d9e8ef;background:#171e26eb;border-radius:6px}
 .topbar,#corner,#tags,#flightHud,#fbar,#pad{position:absolute}

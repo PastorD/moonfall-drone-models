@@ -10,9 +10,18 @@ Explore a three-legged MoonFall lunar drone, plan a hop over Mons Mouton and try
 
 1. Open **MuJoCo**. Click the landing map to compute a trajectory. You can also enter east and north offsets in metres and press **Plan hop**. The first example flies 150 m east and 60 m north. Select **Full** for the 4,096 m region.
 2. Check the terrain profile. Orange is full thrust during boost, dashed cyan is ballistic coast and violet is the braking burn. Adjust **Touchdown speed** to request a descent of 0.20, 0.35 or 0.60 m/s. If the terrain is too rough, try a nearby point.
-3. Press **Fly trajectory**. Use **Route** for the whole arc or **Follow**, **Overhead** and **Chase** to inspect the vehicle. Drag to orbit and scroll or pinch to zoom. Change local solar hour to watch the sunlight and shadows move.
+3. Press **Fly trajectory**. Use **Route** for the whole arc or **Follow**, **Overhead** and **Chase** to inspect the vehicle. Drag to orbit and scroll or pinch to zoom in the external views. Use **Downward** or **Body down** to see the landing site from the drone. Change local solar hour to watch the sunlight and shadows move.
 4. To fly yourself, choose **Manual** before launch or **Take over** during automatic flight. The target, trajectory, fuel budget and elapsed clock stay fixed for that attempt. **Reset** returns to the pad with the same plan.
 5. The flight report opens after contact and settling. Download the CSV to compare measured state, commanded thrust and body torques against the planned path. The map shows the actual ground track in cyan. The white curve in the height plot shows the actual path projected onto the planned heading.
+
+### Onboard cameras
+
+Select either camera from the view menu in the upper left. Both share the MuJoCo `down` camera mount, 0.34 m below the body origin, with a 66° vertical field of view. You can switch during the hop or while paused.
+
+- [Downward](https://pastord.github.io/moonfall-drone-models/?view=mujoco&camera=down) keeps north at the top and the optical axis vertical, even when braking.
+- [Body down](https://pastord.github.io/moonfall-drone-models/?view=mujoco&camera=body) follows the actual vehicle orientation along body −Z. During a large tilt you may see the horizon.
+
+The white cross marks the optical axis. With **Show trajectory** enabled, an orange ring marks the target when it is in view. The side panel still shows the full planned path. The default **Fill light** makes terrain in shadow easier to read. Turn it off to see direct illumination alone.
 
 ### Manual controls
 
@@ -59,9 +68,9 @@ The objective is minimum propellant over two full-thrust burns and a free-durati
 
 ## Lunar surface
 
-The terrain and sunlight adapt the [PROMISE explorer at 181ec50](https://github.com/PastorD/promise-rover-models/tree/181ec50ed5e2011c8b79cd304f948502c4434f7c). The origin is at 85.42088° S, 31.6218° E on Mons Mouton. The terrain blends sampled NASA GSFC LOLA grids at 5, 20, 80 and 320 m spacing. Sub-grid craters, rocks and roughness are procedural. The launch pad is level. Beyond the survey the distant scenery fades into synthetic terrain.
+The terrain and sunlight adapt the [PROMISE explorer at 181ec50](https://github.com/PastorD/promise-rover-models/tree/181ec50ed5e2011c8b79cd304f948502c4434f7c). The origin is at 85.42088° S, 31.6218° E on Mons Mouton. The terrain blends sampled NASA GSFC LOLA grids at 5, 20, 80 and 320 m spacing. Sub-grid craters, rocks and roughness are procedural. The launch pad is level. At the outer survey boundary the last measured elevations blend into procedural ridges. Those distant ridges provide a visual horizon outside the flight area.
 
-The WebGL renderer streams quadtree tiles across a 16.384 km square. Near the vehicle the smallest patches are 2 m wide with 12.5 cm spacing. A worker generates children before retiring a parent. Four rock size bands use different visibility radii. Terrain and rocks regenerate from world coordinates so revisiting a site gives the same geometry. Near the ground a moving 12 m MuJoCo heightfield samples the same surface at 12.5 cm intervals. Collision uses smooth rock envelopes and five spherical vehicle proxies.
+The WebGL renderer streams quadtree tiles across a 32.768 km square. Near the vehicle the smallest patches are 2 m wide with 12.5 cm spacing. A worker generates children before retiring a parent. Shared edges match in height and surface normal, including while tiles at different resolutions are loading. Overlapping shadow maps cover the foreground and nearby slopes. Fine regolith, crater and rim textures add shading detail without changing the heightfield. Four rock size bands use different visibility radii. Terrain and rocks regenerate from world coordinates so revisiting a site gives the same geometry. Near the ground a moving 12 m MuJoCo heightfield samples the same surface at 12.5 cm intervals. Collision uses smooth rock envelopes and five spherical vehicle proxies.
 
 The 24-hour slider divides a lunar solar day into 24 parts. The example uses a fixed −1.5° subsolar latitude and PROMISE regolith shading. It is an approximate illumination study. Switch off **Fill light** for darker shadows. The lower-detail CPU rendering fallback is available with `?view=mujoco&cpu`.
 
@@ -100,11 +109,12 @@ python -m pip install -r requirements.txt -r web/requirements.txt
 npm ci --prefix web --ignore-scripts
 python tests/check_models.py
 python web/build.py
+node web/test_terrain.mjs
 node web/test_flight.mjs --extended
 python scripts/preview.py
 ```
 
-Run `python scripts/export.py` to regenerate the OBJ groups, URDF, USD body, MJCF and web frame data from the full GLB. The web build creates `.build-pages/` with all dependencies, model archives and the README. The extended test exercises 90 target requests, terrain regeneration, the optimizer, manual flight and automatic-to-manual handoff.
+Run `python scripts/export.py` to regenerate the OBJ groups, URDF, USD body, MJCF and web frame data from the full GLB. The web build creates `.build-pages/` with all dependencies, model archives and the README. The terrain test checks mixed-resolution seams, survey boundaries and both onboard camera orientations. The extended flight test exercises 90 target requests, terrain regeneration, the optimizer, manual flight and automatic-to-manual handoff.
 
 The GitHub Actions workflow in `.github/workflows/pages.yml` builds and tests pull requests. A push to `main` deploys the tested site to GitHub Pages when **Settings → Pages → Source** is set to **GitHub Actions**. The optional initial publishing script `bash scripts/publish.sh` uses an authenticated GitHub CLI to create the public PastorD repository, push an initial main branch and enable the Pages workflow. It stops if the remote already has different work.
 

@@ -14,16 +14,28 @@ export function canvasRenderer(canvas, axes, colors, sensor = false) {
     depth = new Float32Array(width * height);
   }
 
-  function visibility(field, x, y) {
+  // Filter the wrapped, centimetre-scale map just as the WebGL sampler
+  // does. A single texel can span a dozen pixels at touchdown.
+  function sampleGrain(data, x, y) {
+    const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;
+    const c=4*(i&511),d=4*((i+1)&511);
+    const a=2048*(j&511),b=2048*((j+1)&511);
+    return (1-v)*((1-u)*data[a+c]+u*data[a+d])+v*((1-u)*data[b+c]+u*data[b+d]);
+  }
+
+  function visibility(field, x, y, outside) {
     const {data, width:n} = field.map.image;
     const fx = (x*.01 - field.coords.x + field.half)*field.scale, fy = (y*.01 - field.coords.y + field.half)*field.scale;
-    if (fx<0 || fy<0 || fx>=n-1 || fy>=n-1) return lunar.daylight;
+    const dx=fx-(n-1)*.5,dy=fy-(n-1)*.5;
+    const dist=Math.sqrt(dx*dx+dy*dy)/n;
+    if (dist>=.475) return outside;
     const i = Math.floor(fx), j = Math.floor(fy), k = j*n+i;
     const u = fx-i, v = fy-j;
     const a = data[k]*(1-u) + data[k+1]*u;
     const b = data[k+n]*(1-u) + data[k+n+1]*u;
     const t = Math.max(0, Math.min(1, (((1-v)*a+v*b)/255-.15)/.7));
-    return lunar.daylight*t*t*(3-2*t);
+    const mix=T.MathUtils.smoothstep(dist,.225,.475);
+    return (1-mix)*lunar.daylight*t*t*(3-2*t)+mix*outside;
   }
 
   // Rocks use the same packed material as WebGL. Project the Sun into the
@@ -81,9 +93,13 @@ export function canvasRenderer(canvas, axes, colors, sensor = false) {
             const tx = (w*a.u + u*b.u + v*c.u)/divisor;
             const ty = (w*a.v + u*b.v + v*c.v)/divisor;
             if (soil) {
-              const index = ((Math.floor(ty)&511)*512+(Math.floor(tx)&511))*4;
-              albedo = grain[index]*(w*a.reflectance+u*b.reflectance+v*c.reflectance)/divisor;
-              light = 255*Math.sqrt((.007*lunar.fill+light/255*visibility(soil,tx,ty))*albedo/255);
+              const close = Math.min(1,Math.max(0,divisor/depthScale-.28));
+              const dust = close ? sampleGrain(grain,tx*18,ty*18)/255-.75 : 0;
+              albedo = sampleGrain(grain,tx-.5,ty-.5)*(1+close*dust)*
+                (w*a.reflectance+u*b.reflectance+v*c.reflectance)/divisor;
+              const outer = visibility(soil.broad,tx,ty,lunar.daylight);
+              const ambient = .032*lunar.fill*(onboard?1.88:1);
+              light = 255*Math.sqrt((ambient+light/255*visibility(soil,tx,ty,outer))*albedo/255);
             } else {
               const {width, height, data} = rock.map.image;
               const i = (Math.min(height-1, Math.max(0, Math.floor(ty*height)))*width +
@@ -105,7 +121,7 @@ export function canvasRenderer(canvas, axes, colors, sensor = false) {
   const sun = new T.Vector3(4, -3, 6).normalize(), normal = new T.Vector3();
   const color = new T.Color(), points = [];
   const tangent = new T.Vector3(), bitangent = new T.Vector3(), world = new T.Vector3();
-  let lunar, farFactor;
+  let lunar, farFactor, depthScale, onboard;
   function screen(p, matrix) {
     p.applyMatrix4(matrix);
     p.x = (1 + p.x) * width/2 - .5;
@@ -234,6 +250,8 @@ export function canvasRenderer(canvas, axes, colors, sensor = false) {
     focus = origin;
     lunar = scene.userData.sun;
     farFactor = -camera.projectionMatrix.elements[10];
+    depthScale = -camera.projectionMatrix.elements[14];
+    onboard = lunar && camera.fov === 66;
     if (lunar) sun.set(lunar.east, lunar.north, lunar.up);
     scene.updateMatrixWorld();
     camera.updateMatrixWorld();

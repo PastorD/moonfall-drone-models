@@ -6,7 +6,7 @@ import subprocess
 from zipfile import ZipFile, ZIP_DEFLATED
 
 import markdown
-from maps import fines, rock_maps
+from maps import fines, rock_maps, relief
 from compile import physics
 
 WEB=Path(__file__).resolve().parent
@@ -46,6 +46,7 @@ def main():
     shutil.copytree(ROOT/'previews',OUT/'previews')
     dependencies()
     fines(OUT)
+    relief(OUT)
     rock_maps(OUT)
     (OUT/'flight.xml').write_text(physics(ROOT))
     shutil.copyfile(ROOT/'glb/moonfall.glb',OUT/'moonfall.glb')

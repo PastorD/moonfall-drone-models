@@ -3,7 +3,8 @@ import {makeSurface} from './surface.js';
 import {newPlan} from './plan.js';
 import {createFlight} from './flight.js';
 import {makeMoon} from './moon.js';
-import {instruments,trace} from './charts.js';
+import {setDownCamera} from './camera.js';
+import {instruments,trace,downSight} from './charts.js';
 
 const $=id=>document.getElementById(id);
 const show=(id,text)=>{$(id).textContent=text};
@@ -21,13 +22,24 @@ export async function mount(view,drone,vehicle) {
   const sim=createFlight(mj,xml,surface,vehicle);
   const plot=instruments(surface,sim,select);
   const pressed=new Set(),point=new T.Vector3(),prior=new T.Vector3();
-  const cameraModes=['Follow','Chase','Route','Overhead'];
+  const cameraModes=['Follow','Chase','Route','Overhead','Downward','Body down'];
   for(const name of cameraModes)$('angle').add(new Option(name,name));
+  const preset=new URLSearchParams(location.search).get('camera');
+  if(preset==='down'||preset==='body')$('angle').value=preset==='down'?'Downward':'Body down';
+  const onboard=()=>['Downward','Body down'].includes($('angle').value);
   let plan=null,mode='auto',power,paused=false,acc=0,last=0;
   let previousState='ready',lastHud=-1;
   function cameraReset(){
     const a=plan?.u??1,b=plan?.v??0,D=plan?.D??100;
-    const pos=pivot.position;
+    const pos=pivot.position,down=onboard();
+    camera.fov=down?66:38;
+    camera.near=down ? .018 : .075;
+    camera.updateProjectionMatrix();
+    controls.enabled=!down;
+    pivot.visible=!down;
+    $('scene').classList.toggle('onboard',down);
+    $('angle').title=down?($('angle').value==='Downward'?'Stabilized, north up':'Fixed to the drone, looking along body −Z'):'View angle';
+    if(down){dirty();return}
     if($('angle').value==='Route'){
       const d=(.88/Math.min(1,camera.aspect)+.43)*D;
       view.orient(d*b,-d*a,d*.42,new T.Vector3(D*a/2,D*b/2,plan?plan.maxZ*.45:0));
@@ -184,7 +196,8 @@ export async function mount(view,drone,vehicle) {
     $('playhead').style.left=(p?Math.min(100,100*s.t/p.dur):0)+'%';
     plot.paint(s);lastHud=s.t;
   }
-  const overlay=(ctx,project)=>{
+  const overlay=(ctx,project,w,h)=>{
+    if(onboard())return downSight(ctx,project,w,h,sim.state(),surface,point,$('show-path').checked);
     if($('show-path').checked)trace(ctx,project,sim.state(),sim.history,point,camera.position.distanceTo(pivot.position));
   };
   function frame(now){
@@ -204,12 +217,17 @@ export async function mount(view,drone,vehicle) {
       const pos=pivot.position;pos.set(s.x,s.y,s.z);
       pivot.quaternion.set(s.q[1],s.q[2],s.q[3],s.q[0]);
       drone.exhaust(s.t,s.throttle);
-      if($('angle').value!=='Route'){
-        camera.position.add(point.subVectors(pos,prior));
-        controls.target.copy(pos);
-        camera.position.z=Math.max(camera.position.z,surface.height(camera.position.x,camera.position.y)+.3);
+      if(onboard()){
+        setDownCamera(camera,pivot,vehicle.frames.nadir,$('angle').value==='Downward');
+      }else{
+        if($('angle').value!=='Route'){
+          camera.position.add(point.subVectors(pos,prior));
+          controls.target.copy(pos);
+          camera.position.z=Math.max(camera.position.z,surface.height(camera.position.x,camera.position.y)+.3);
+        }
+        controls.update();
       }
-      prior.copy(pos);controls.update();
+      prior.copy(pos);
       const lod=moon.update(pos,s.agl);
       show('detail',lod.tiles+' tiles · '+lod.rocks+' rocks · 240 Hz');
       if(s.t-lastHud>=.055)drawHud(s);

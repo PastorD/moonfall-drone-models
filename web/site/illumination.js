@@ -25,13 +25,21 @@ function finesMap(slopes) {
 }
 
 
-function surfaceMaterial(detail,field) {
+function surfaceMaterial(detail,field,wide,packed) {
+  const relief=new T.DataTexture(packed,512,512);
+  relief.wrapS=relief.wrapT=T.RepeatWrapping;
+  relief.magFilter=T.LinearFilter;
+  relief.minFilter=T.LinearMipmapLinearFilter;
+  relief.generateMipmaps=true;
+  relief.anisotropy=4;
+  relief.needsUpdate=true;
   return new T.ShaderMaterial({
     side:T.DoubleSide,
     lights:true,
     uniforms:{
       ...T.UniformsUtils.clone(T.UniformsLib.lights),
-      fill:{value:1}, grain:{value:detail.map}, visibility:{value:field.map},
+      fill:{value:1}, onboard:{value:0}, grain:{value:detail.map}, visibility:{value:field.map},
+      relief:{value:relief},broad:{value:wide.map},broadWindow:{value:wide.coords},
       lightWindow:{value:field.coords},solar:{value:new T.Vector4()}
     },
     vertexShader:`
@@ -55,9 +63,9 @@ function surfaceMaterial(detail,field) {
       #include <shadowmask_pars_fragment>
       varying vec3 surfacePoint,surfaceNormal;
       uniform vec4 solar;
-      uniform sampler2D grain,visibility;
-      uniform vec3 lightWindow;
-      uniform float fill;
+      uniform sampler2D grain,visibility,relief,broad;
+      uniform vec3 lightWindow,broadWindow;
+      uniform float fill,onboard;
       // Same Apollo 17 analogue as regolith() in solar.js.
       float H(float v) { return (1.+2.*v)/(1.+2.*v*sqrt(1.-.191)); }
       float regolith(float mu0, float mu, float phaseCos) {
@@ -67,63 +75,101 @@ function surfaceMaterial(detail,field) {
         float opposition=2.187/(1.+sqrt(max(0.,1.-phaseCos)/max(1e-6,1.+phaseCos))/.071);
         return w*.25*mu0/(mu0+mu)*((1.+opposition)*phase+H(mu0)*H(mu)-1.);
       }
+      // Blend shadow coverage radially. The edge of a moving elevation
+      // window must never become a hard square in the landscape.
+      float shadowField(sampler2D tex,vec3 window,vec2 xy,float fallback) {
+        vec2 d=(xy-window.xy)*window.z;
+        float coverage=smoothstep(.12,.87,texture2D(tex,d+.5).r);
+        return mix(coverage,fallback,smoothstep(.225,.475,length(d)));
+      }
       void main() {
-        vec2 xy = surfacePoint.xy;
-
-        float radius = length(xy-cameraPosition.xy);
-        vec2 localUV = (xy-lightWindow.xy)*lightWindow.z+.5;
-        float edge=smoothstep(.42,.495,max(abs(localUV.x-.5),abs(localUV.y-.5)));
+        vec2 xy=surfacePoint.xy;
+        float dist=length(cameraPosition-surfacePoint);
+        vec3 eye=normalize(cameraPosition-surfacePoint);
         vec3 n=normalize(surfaceNormal);
-        vec3 eye = normalize(cameraPosition - surfacePoint);
-        float mu = max(.015, dot(n,eye));
-        float mu0 = max(0., dot(n,solar.xyz));
-        float r = regolith(mu0, mu, dot(eye,solar.xyz));
-        float light = texture2D(visibility, localUV).r;
-        light = mix(smoothstep(.15,.85,light), 1., edge);
-        light *= solar.w;
-        vec3 fine = texture2D(grain,xy/5.12).rgb;
-        float grain1 = fine.r;
-        float grain2 = texture2D(grain,mat2(.8,.6,-.6,.8)*xy/14.4).r;
-        // Larger-scale fines take over as the centimetre map fades into
-        // its mip levels. Rotate each band to break up repeated features.
-        float grain3 = texture2D(grain,mat2(.28,-.96,.96,.28)*xy/83.).r;
-        float grain4 = texture2D(grain,xy/387.).r;
-        float farField = smoothstep(19., 58., radius);
-        float surface = grain1*(.68+.41*grain2) * mix(1., (.20+grain3)*(.37+.72*grain4), farField);
+        float light=shadowField(broad,broadWindow,xy,1.);
+        light=solar.w*shadowField(visibility,lightWindow,xy,light);
 
-        float value=.007*fill+.82*r/(.022+r)*light*getShadowMask();
-        gl_FragColor=vec4(vec3(1.,.985,.95)*value*surface,1.);
+        // Gradients are anchored in metres, independent of tile size. Bring
+        // them back to ENU before adding them to the meshed surface normal.
+        mat2 r1=mat2(.8,.6,-.6,.8),r2=mat2(.28,-.96,.96,.28);
+        vec4 a=texture2D(relief,xy/26.);
+        vec4 b=texture2D(relief,r1*xy/119.+.271);
+        vec4 c=texture2D(relief,r2*xy/593.+.428);
+        vec4 d=texture2D(relief,xy/2450.+.623);
+        vec3 fines=texture2D(grain,xy/5.12).rgb;
+        float dust=texture2D(grain,r1*xy/14.4).r;
+        // A nadir lens is only 23 cm above the pad at rest. A fine
+        // particulate layer keeps that footprint sharp through touchdown.
+        float closeWeight=1.-smoothstep(.45,4.8,dist);
+        vec3 grit=texture2D(grain,r2*xy/.269+.178).rgb;
+        vec4 chips=texture2D(relief,r1*xy/.81+.348);
+        vec4 w=vec4(.54,.42,.29,.2)+vec4(
+          .19*smoothstep(3.,16.,dist),.30*smoothstep(16.,75.,dist),
+          .43*smoothstep(60.,400.,dist),.62*smoothstep(400.,2300.,dist));
+        vec2 perturb=(a.rg-.502)*w.x+((b.rg-.502)*r1)*w.y+
+                     ((c.rg-.502)*r2)*w.z+(d.rg-.502)*w.w;
+        vec2 grains=.16*((grit.gb-.502)*r2)+.55*((chips.rg-.502)*r1);
+        n=normalize(n+vec3(.72*perturb+.092*(fines.gb-.502)+closeWeight*grains,0.));
+        float textureValue=dot(vec4(a.a,b.a,c.a,d.a)-.68,w);
+        float rim=dot(vec4(a.b,b.b,c.b,d.b)-.502,w);
+        float albedo=clamp(1.+textureValue+.25*rim,.47,1.56);
+        float grainValue=(.46+.72*fines.r)*(.69+.40*dust);
+        grainValue*=mix(1.,(.29+.94*grit.r)*(.31+chips.a),closeWeight);
+        float mu=max(.019,dot(n,eye));
+        float mu0=max(0.,dot(n,solar.xyz));
+        float r=regolith(mu0,mu,dot(eye,solar.xyz));
+        // Preserve slope and cavity cues under the optional viewing light.
+        // Switching it off still gives black unilluminated regolith.
+        float bounce=clamp(.031+.117*dot(n.xy,vec2(-.64,.77))+.042*rim,.006,.094);
+        bounce*=1.+onboard*.88;
+        float direct=.68*r/(.030+r)*light*getShadowMask();
+        float value=(fill*bounce+direct)*grainValue*albedo;
+        gl_FragColor=vec4(vec3(1.,.985,.957)*value,1.);
         #include <colorspace_fragment>
       }`
   });
 }
-export function lightField(surface,fines,lite) {
-  const detail=finesMap(fines), n=lite?129:257;
-  const pixels=new Uint8Array(n*n),work=new Float32Array(n*n);
+// Two overlapping resolutions keep long low-sun shadows in the distance.
+// Their world spacing stays fixed as the vehicle crosses a height threshold.
+function coverage(surface,n,half) {
+  const pixels=new Uint8Array(n*n),work=new Float32Array(n*n),z=new Float32Array(n*n);
   const map=new T.DataTexture(pixels,n,n,T.RedFormat);
   map.minFilter=map.magFilter=T.LinearFilter;
-  const field={map,coords:new T.Vector3(Infinity,Infinity,1),half:0,scale:1};
-  const material=lite?new T.MeshBasicMaterial({map:detail.map}):surfaceMaterial(detail,field);
-  let z=new Float32Array(n*n),sun;
-  function refresh(){
-    const light=sunlight(z,n,1/field.scale,sun);
+  const step=2*half/(n-1),coords=new T.Vector3(Infinity,Infinity,1/(step*n));
+  function refresh(sun){
+    const light=sunlight(z,n,step,sun);
     filterShadow(light,n,work,pixels);
     map.needsUpdate=true;
   }
-  function position(x,y,h) {
-    const half=32*Math.pow(2,Math.max(0,Math.ceil(Math.log2(Math.max(h,1)/36))));
-    if(half===field.half && Math.abs(x-field.coords.x)<half*.55 && Math.abs(y-field.coords.y)<half*.55)return;
-    const step=2*half/(n-1);
+  function position(x,y,sun){
+    if(Math.hypot(x-coords.x,y-coords.y)<half*.48)return;
     x=Math.round(x/step)*step;y=Math.round(y/step)*step;
-    field.coords.set(x,y,1/(step*n));field.half=half;field.scale=1/step;
+    coords.set(x,y,1/(step*n));
     for(let i=0,k=0;i<n;i++)for(let j=0;j<n;j++)
       z[k++]=surface.height(x-half+step*j,y-half+step*i,step);
-    if(sun)refresh();
+    if(sun)refresh(sun);
+  }
+  position(0,0);
+  return {map,coords,half,scale:1/step,refresh,position};
+}
+
+export function lightField(surface,fines,lite,relief) {
+  const detail=finesMap(fines), n=lite?129:257;
+  const field=coverage(surface,n,32),wide=coverage(surface,n,320);
+  field.broad=wide;
+  const material=lite?new T.MeshBasicMaterial({map:detail.map}):surfaceMaterial(detail,field,wide,relief);
+  let sun;
+  function position(x,y,h,onboard) {
+    if(!lite)material.uniforms.onboard.value=Number(onboard);
+    // At altitude the inner grid is subpixel. Move it less frequently.
+    if(h<210||Math.hypot(x-field.coords.x,y-field.coords.y)>64)field.position(x,y,sun);
+    wide.position(x,y,sun);
   }
   function set(s){
     sun=s;detail.shade(s);
     if(!lite){material.uniforms.solar.value.set(s.east,s.north,s.up,s.daylight);material.uniforms.fill.value=Number(s.fill)}
-    refresh();
+    field.refresh(s);wide.refresh(s);
   }
   function prepare(mesh) {
     if(!lite)return;
@@ -141,9 +187,9 @@ export function lightField(surface,fines,lite) {
       const mu0=N[i]*sun.east+N[i+1]*sun.north+N[i+2]*sun.up;
       const mu=Math.max(.015,(N[i]*x+N[i+1]*y+N[i+2]*z)*inv);
       const r=regolith(mu0,mu,(sun.east*x+sun.north*y+sun.up*z)*inv);
-      attrs.color.array[i]=.82*r/(.022+r);
+      attrs.color.array[i]=.70*r/(.030+r);
     }
   }
-  position(0,0,1);
+
   return {material,position,set,prepare,shade};
 }

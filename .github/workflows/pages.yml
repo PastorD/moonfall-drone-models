@@ -29,6 +29,8 @@ jobs:
           npm ci --prefix web --ignore-scripts --no-audit
           for script in web/site/*.js; do node --check "$script"; done
           uv run --python 3.12 --with-requirements web/requirements.txt web/build.py
+      - name: Check terrain seams and onboard camera frames
+        run: node web/test_terrain.mjs
       - name: Fly using the packaged MuJoCo WebAssembly engine
         run: node web/test_flight.mjs --extended
       - name: Save preview for review

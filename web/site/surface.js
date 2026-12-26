@@ -29,17 +29,34 @@ function rock(i,j,b) {
 
 export function makeSurface(site) {
   const layers=site.grids.map(g=>({pitch:g.pitch,data:g.cm.flat()})).reverse();
+  // Continue the outer LOLA samples into a procedural backdrop. The old
+  // fade to elevation zero made a 1 km wall and a perfectly level skyline.
+  const extent=16*layers[0].pitch;
+  function highlands(x,y) {
+    const radius=Math.hypot(x,y);
+    const a=.87*x+.49*y,b=.87*y-.49*x;
+    const u=a+720*noise(a+731,b,1700),v=b+680*noise(a,b-627,1900);
+    const ridge=1-2*Math.abs(noise(u,v,2550));
+    const hills=690*noise(a,b,3600)+315*noise(a-71,b,1460)+
+      152*noise(u+84,v,634)+70*noise(u,v-92,280)+26*noise(a,b,120);
+    // Let the outermost mesh fall below the visible ridges in every direction.
+    return -545+586*ridge*ridge+hills-1.74e-5*Math.max(0,radius-11200)**2;
+  }
   function dem(x,y) {
     const radius=Math.max(Math.abs(x),Math.abs(y));
     let z=0;
     for(const {pitch,data} of layers) {
-      const t=16-radius/pitch;
-      if(t<=0) break;
-      const a=x/pitch+16,b=y/pitch+16,i=Math.floor(a),j=Math.floor(b),k=33*j+i;
+      const t=16-radius/pitch, outer=pitch===layers[0].pitch;
+      if(t<=0 && !outer)break;
+      const a=Math.max(0,Math.min(32,x/pitch+16)),b=Math.max(0,Math.min(32,y/pitch+16));
+      const i=Math.min(31,Math.floor(a)),j=Math.min(31,Math.floor(b)),k=33*j+i;
       const h=mix(mix(data[k],data[k+1],a-i),mix(data[k+33],data[k+34],a-i),b-j)*.01;
-      z=mix(z,h,fade(t));
+      z=outer?h:mix(z,h,fade(t));
     }
-    return z;
+    if(radius<=extent)return z;
+    // The overlap varies with bearing, hiding the square survey footprint.
+    const blend=fade((radius-extent)/(3270+1100*noise(x,y,2020)));
+    return mix(z,highlands(x,y),blend);
   }
   function noise(x,y,b) {
     x/=b;y/=b;
