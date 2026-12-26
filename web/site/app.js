@@ -6,7 +6,7 @@ document.querySelector('[data-view="'+page+'"]').setAttribute('aria-current','pa
 if(page==='optimizer'||page==='docs'){
   $('lab').hidden=true;document.querySelector('footer').hidden=true;
   $(page).hidden=false;
-  if(page==='optimizer') $('optimizer').src='optimizer.html?distance='+encodeURIComponent(query.get('distance')||'');
+  if(page==='optimizer') $('optimizer').src='optimizer.html?v=@REVISION@&distance='+encodeURIComponent(query.get('distance')||'');
   document.title=page==='docs'?'MoonFall · README':'MoonFall · Lunar hop optimizer';
 }else {
   const sim=page==='mujoco';

@@ -1,6 +1,7 @@
 """Build a self-contained, relocatable static site. No CDN or API keys."""
 from pathlib import Path
 import os
+import re
 import shutil
 import subprocess
 from zipfile import ZipFile, ZIP_DEFLATED
@@ -38,6 +39,17 @@ def dependencies():
     shutil.copyfile(WEB/'apache-2.0.txt',OUT/'vendor/mujoco-license.txt')
 
 
+def version_ui(build):
+    """Keep Pages caches from mixing different worker, solver and UI releases."""
+    # Local module references include static imports, import(), new URL()
+    # for the terrain worker and the two HTML entry points. Vendor paths
+    # are independent of this build and can retain the cached WASM runtime.
+    local = re.compile(r"""(["'])((?:\./)?[\w-]+\.(?:js|css))\1""")
+    for path in [*OUT.glob("*.js"), OUT/"index.html", OUT/"optimizer.html"]:
+        src = local.sub(lambda m: f"{m[1]}{m[2]}?v={build}{m[1]}", path.read_text())
+        path.write_text(src.replace("@REVISION@",build))
+
+
 def main():
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -69,6 +81,7 @@ def main():
     html=html.replace('https://pastord.github.io/moonfall-drone-models/', './')
     index=OUT/'index.html'
     index.write_text(index.read_text().replace('@BUILD@',sha[:7]).replace('@DOCS@',html))
+    version_ui(sha[:12])
     (OUT/'.nojekyll').touch()
     print('Built',OUT)
 
