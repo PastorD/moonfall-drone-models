@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10151b">
+<title>MoonFall · Lunar drone models</title>
+<link rel="stylesheet" href="site.css"><link rel="stylesheet" href="lab.css">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/"}}</script>
+</head>
+<body class="viewer">
+<header class="site-header">
+  <a class="brand" href="./"><img alt="" width="43" height="38" src="mark.svg">MOONFALL<span>DRONE</span></a>
+  <nav aria-label="Main">
+    <a href="./" data-view="explore">Explorer</a>
+    <a href="./?view=mujoco" data-view="mujoco">MuJoCo</a>
+    <a href="./?view=optimizer" data-view="optimizer">Hop optimizer</a>
+    <a href="./?view=docs" data-view="docs">README</a>
+  </nav>
+  <a class="github" href="https://github.com/PastorD/moonfall-drone-models" target="_blank" rel="noopener">
+    <span>@BUILD@</span> GitHub <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M3 13 13 3m-9 0h9v9" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+  </a>
+</header>
+<iframe hidden title="Lunar hop optimizer" id="optimizer"></iframe>
+<article id="docs" hidden>@DOCS@</article>
+<main id="lab">
+  <section id="viewport" aria-label="3D view">
+   <canvas id="scene" aria-label="Orbit with drag. Zoom with scroll or pinch." tabindex="0"></canvas>
+   <canvas id="hud" aria-hidden="true"></canvas>
+   <div id="loading" role="status">Loading vehicle…</div>
+   <div class="topbar">
+     <select id="angle" aria-label="View angle"></select>
+     <button id="center" title="Reset camera" aria-label="Reset camera"><svg width="17" height="17" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6"/><path d="M1 10h6m6 0h6M10 1v6m0 6v6"/></svg></button>
+     <button id="fullscreen" aria-label="Expand view" title="Expand view"><svg width="17" height="17" viewBox="0 0 20 20"><path d="M3 8V3h5m4 0h5v5M3 12v5h5m4 0h5v-5"/></svg></button>
+   </div>
+   <div id="corner"><span id="backend">Loading</span><strong id="stage"></strong></div>
+   <div id="tags" class="exploring"><span>Drag to orbit</span> · <span>Scroll to zoom</span> · <span>Right-drag to pan</span></div>
+   <div class="flying" id="flightHud">
+    <div><small>Altitude AGL</small><b id="alt">0.00 m</b></div>
+    <div><small>Vertical</small><b id="vz">0.00 m/s</b></div>
+    <div><small>Ground speed</small><b id="speed">0.00 m/s</b></div>
+    <div><small>To target</small><b id="remaining">—</b></div>
+    <div><small>Propellant</small><b id="fuel">37.5 kg</b></div>
+   </div>
+   <div class="flying" id="fbar">
+     <div class="row"><strong id="phase">Ready</strong><span id="time">0.00 s</span><span id="power">0 N</span><span id="tilt">0.0°</span></div>
+     <div class="timeline"><i id="playhead"></i></div>
+     <div class="row legend"><span>Boost</span><span>Coast</span><span>Brake</span></div>
+   </div>
+   <div id="pad" hidden aria-label="Manual controls">
+     <div class="stick">
+      <button data-key="KeyW" aria-label="Tilt north">N</button><button data-key="KeyA" aria-label="Tilt west">W</button>
+      <button data-key="KeyS" aria-label="Tilt south">S</button><button data-key="KeyD" aria-label="Tilt east">E</button>
+     </div>
+     <div class="stick thrust">
+      <button data-key="ArrowUp" aria-label="Increase thrust">+</button><button data-key="Space">Full</button>
+      <button data-key="ArrowDown" aria-label="Reduce thrust">−</button><button data-key="KeyX">Cut</button>
+      <button data-key="KeyH">Hover</button>
+     </div>
+   </div>
+  </section>
+  <aside id="explore" class="exploring">
+   <section>
+    <div class="row"><h1>MoonFall</h1><button class="text" id="reset">Reset</button></div>
+    <p class="sub">December configuration · Three landing legs</p>
+    <div class="stats"><div><small>Wet mass</small><b>250 kg</b></div><div><small>Height</small><b>1.20 m</b></div><div><small>Engines</small><b>6</b></div></div>
+   </section>
+   <section>
+    <div class="row"><h2>Exploded view</h2><output id="percent">0%</output></div>
+    <input id="spread" aria-label="Explode assembly" type="range" min="0" max="100" value="0">
+    <div class="row checkrow"><label><input id="grid" type="checkbox" checked> Grid</label><label><input id="collisions" type="checkbox"> Collisions</label><label><input id="spin" type="checkbox"> Spin</label></div>
+   </section>
+   <section id="groups">
+    <div class="switch" id="tabs"><button id="parts-tab" aria-pressed="true">Components</button><button id="frames-tab" aria-pressed="false">Frames</button></div>
+    <div id="parts"></div>
+    <div id="frames" hidden></div>
+   </section>
+   <section id="downloads"><h2>Model files</h2>
+    <div class="files"><a href="moonfall.glb" download>GLB ↓</a><a href="ros2.zip" download>URDF ↓</a><a href="usd.zip" download>USD ↓</a><a href="mujoco.zip" download>MJCF ↓</a></div>
+    <a class="primary" href="?view=mujoco">Fly in MuJoCo <span>→</span></a>
+   </section>
+  </aside>
+  <aside id="sim" class="flying">
+   <section id="sim-head">
+    <div class="row"><h1>Lunar flight</h1><button class="text" id="restart">Reset</button></div>
+    <div class="switch"><button id="auto" aria-pressed="true">Automatic</button><button id="manual" aria-pressed="false">Manual</button></div>
+    <div class="row tools"><button class="primary" id="launch" disabled>Fly trajectory</button><button id="pause" disabled>Pause</button>
+      <select id="rate" aria-label="Time scale"><option value="0.5">½×</option><option value="1">1×</option><option value="2" selected>2×</option><option value="5">5×</option><option value="10">10×</option></select>
+    </div>
+    <div id="pilot" hidden>
+      <div class="row"><label for="throttle">Throttle</label><output id="throttle-read"></output></div>
+      <input id="throttle" type="range" min="0" max="100" step=".1" value="100">
+      <p class="sub">WASD tilt north, west, south and east. Release to level. ↑ ↓ trim thrust. Space full, X cut, H balances weight. P pauses.</p>
+    </div>
+   </section>
+   <section>
+    <div class="row"><h2>Landing map</h2><select id="zoom" aria-label="Map radius">
+      <option value="80">±80 m</option><option value="250" selected>±250 m</option><option value="1000">±1 km</option><option value="4096">Full · 4.1 km</option>
+    </select></div>
+    <canvas id="map" width="720" height="372" tabindex="0" aria-label="Choose a landing target. North is up."></canvas>
+    <form id="target" class="row">
+      <label>E <input id="east" aria-label="East in metres" type="number" step="any" value="150"></label>
+      <label>N <input id="north" aria-label="North in metres" type="number" step="any" value="60"></label>
+      <button id="plan">Plan hop</button>
+    </form>
+    <div id="message" role="status"></div>
+    <div class="stats" id="plan-stats"><div><small>Range</small><b id="range">—</b></div><div><small>Time</small><b id="duration">—</b></div><div><small>Optimal fuel</small><b id="opt-fuel">—</b></div></div>
+    <canvas id="profile" width="680" height="144" aria-label="Planned hop and actual height with terrain"></canvas>
+    <div class="row"><label class="sub"><input type="checkbox" id="show-path" checked> Show trajectory</label><a id="open-solve" href="?view=optimizer" title="Open the level-ground reference at the same range">Flat-ground solver ↗</a></div>
+   </section>
+   <section>
+    <div class="row"><h2>Local solar hour</h2><output id="solar-time">10:30</output></div>
+    <input id="hour" aria-label="Local solar hour" type="range" min="0" max="24" step=".25" value="10.5">
+    <div class="row"><span id="angles" class="sub"></span><label class="sub"><input type="checkbox" id="fill" checked> Fill light</label></div>
+   </section>
+   <section><h2>Flight settings</h2>
+    <div class="row"><label for="sink">Touchdown speed</label><select id="sink"><option value=".2">−0.20 m/s</option><option value=".35" selected>−0.35 m/s</option><option value=".6">−0.60 m/s</option></select></div>
+    <p class="sub">Body +Z thrust · 1,200 N · 20 N·m · 60 kg·m²<br>250 kg wet · 15% propellant · 220 s Isp</p>
+    <p class="sub">Choose a point on the map, then start a flight. Manual control keeps the planned hop for comparison. You can take over during automatic flight.</p>
+   </section>
+  </aside>
+</main>
+<footer><span id="context">MoonFall · Independent visual reconstruction</span><span id="detail">SI units · Z up</span></footer>
+<dialog id="report">
+ <div class="row"><h1 id="outcome"></h1><button id="dismiss" aria-label="Close report">✕</button></div>
+ <p class="sub" id="evaluation"></p>
+ <dl id="results"></dl>
+ <p id="caution" class="sub"></p>
+ <div class="row"><button id="export">Export CSV</button><button class="primary" id="again">Fly again</button></div>
+</dialog>
+<script type="module" src="app.js"></script>
+</body></html>

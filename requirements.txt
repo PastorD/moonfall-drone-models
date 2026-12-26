@@ -1,0 +1,4 @@
+numpy==2.3.5
+mujoco==4.2.0
+usd-core==26.11
+yourdfpy==0.0.60

@@ -1,0 +1,103 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mujoco model="MoonFall">
+  <compiler angle="radian" meshdir="../ros2/moonfall_description/meshes" inertiafromgeom="false" />
+  <option timestep="0.004166666666666667" gravity="0 0 -1.62" integrator="RK4" cone="elliptic" />
+  <default>
+    <geom solref=".040 1.05" solimp=".75 .96 .015" friction="1 .02 .001" condim="4" />
+  </default>
+  <statistic center="0 0 0.6" extent="2.6" />
+  <asset>
+    <mesh name="m01_satin_aluminum" file="m01_satin_aluminum.obj" inertia="shell" />
+    <mesh name="m04_carbon_composite" file="m04_carbon_composite.obj" inertia="shell" />
+    <mesh name="m02_polished_nickel" file="m02_polished_nickel.obj" inertia="shell" />
+    <mesh name="m03_titanium_tube" file="m03_titanium_tube.obj" inertia="shell" />
+    <mesh name="m05_black_anodized_aluminum" file="m05_black_anodized_aluminum.obj" inertia="shell" />
+    <mesh name="m06_harness_sleeving" file="m06_harness_sleeving.obj" inertia="shell" />
+    <mesh name="m08_warm_white_coating" file="m08_warm_white_coating.obj" inertia="shell" />
+    <mesh name="m10_amber_bonding_ribbon" file="m10_amber_bonding_ribbon.obj" inertia="shell" />
+    <mesh name="m07_ceramic_white" file="m07_ceramic_white.obj" inertia="shell" />
+    <mesh name="m15_copper_liner" file="m15_copper_liner.obj" inertia="shell" />
+    <mesh name="m09_golden_polyimide_film" file="m09_golden_polyimide_film.obj" inertia="shell" />
+    <mesh name="m16_heat_shield" file="m16_heat_shield.obj" inertia="shell" />
+    <mesh name="m17_recess" file="m17_recess.obj" inertia="shell" />
+    <mesh name="m21_harness_tracer" file="m21_harness_tracer.obj" inertia="shell" />
+    <mesh name="m11_light_gold_foil" file="m11_light_gold_foil.obj" inertia="shell" />
+    <mesh name="m12_silver_thermal_blanket" file="m12_silver_thermal_blanket.obj" inertia="shell" />
+    <mesh name="m14_metallized_seam" file="m14_metallized_seam.obj" inertia="shell" />
+    <mesh name="m13_smoked_silver_film" file="m13_smoked_silver_film.obj" inertia="shell" />
+    <mesh name="m23_photovoltaic_contact" file="m23_photovoltaic_contact.obj" inertia="shell" />
+    <mesh name="m24_silver_grid" file="m24_silver_grid.obj" inertia="shell" />
+    <mesh name="m25_triple_junction_08" file="m25_triple_junction_08.obj" inertia="shell" />
+    <mesh name="m25_triple_junction_07" file="m25_triple_junction_07.obj" inertia="shell" />
+    <mesh name="m25_triple_junction_10" file="m25_triple_junction_10.obj" inertia="shell" />
+    <mesh name="m25_triple_junction_09" file="m25_triple_junction_09.obj" inertia="shell" />
+    <mesh name="m20_electrical_braid" file="m20_electrical_braid.obj" inertia="shell" />
+    <mesh name="m22_array_backplane" file="m22_array_backplane.obj" inertia="shell" />
+    <mesh name="m18_sapphire_optics" file="m18_sapphire_optics.obj" inertia="shell" />
+  </asset>
+  <worldbody>
+    <light pos="3 -4 5" dir="-.25 .2 -1" diffuse="1 .98 .94" />
+    <geom name="ground" type="plane" size="0 0 .1" rgba=".27 .26 .25 1" />
+    <body name="base_link" pos="0 0 0.57">
+      <freejoint name="flight" />
+      <inertial mass="250" pos="0 0 0" diaginertia="60 60 72" />
+      <camera name="down" pos="0 0 -.34" fovy="66" />
+      <camera name="chase" pos="-3 0 1.3" xyaxes="0 -1 0 .37 0 .93" mode="track" />
+      <site name="foot_1" pos="0.74304974 -0.42899999 -0.57" size=".012" group="3" />
+      <site name="foot_2" pos="0 0.85799998 -0.57" size=".012" group="3" />
+      <site name="foot_3" pos="-0.74304974 -0.42899999 -0.57" size=".012" group="3" />
+      <site name="nozzle_1" pos="0.57327047 -0.33115874 -0.33202221" size=".012" group="3" />
+      <site name="nozzle_2" pos="0.39796531 0.22994624 -0.39641126" size=".012" group="3" />
+      <site name="nozzle_3" pos="0 0.66192049 -0.33202767" size=".012" group="3" />
+      <site name="nozzle_4" pos="-0.39796531 0.22994624 -0.39641126" size=".012" group="3" />
+      <site name="nozzle_5" pos="-0.57327047 -0.33115874 -0.33202221" size=".012" group="3" />
+      <site name="nozzle_6" pos="0 -0.45949548 -0.39641672" size=".012" group="3" />
+      <site name="imu" pos="0 0 0" size=".012" group="3" />
+      <site name="nadir" pos="0 0 -0.34" size=".012" group="3" />
+      <site name="thrust" pos="0 0 0" size=".012" group="3" />
+      <geom name="foot_1_contact" pos="0.74304974 -0.42899999 -0.496" type="sphere" size="0.074" group="3" rgba=".1 .8 .7 .25" />
+      <geom name="foot_2_contact" pos="0 0.85799998 -0.496" type="sphere" size="0.074" group="3" rgba=".1 .8 .7 .25" />
+      <geom name="foot_3_contact" pos="-0.74304974 -0.42899999 -0.496" type="sphere" size="0.074" group="3" rgba=".1 .8 .7 .25" />
+      <geom name="core_contact" pos="0 0 0.015" type="sphere" size="0.354" group="3" rgba=".1 .8 .7 .25" />
+      <geom name="top_contact" pos="0 0 0.37" type="sphere" size="0.18" group="3" rgba=".1 .8 .7 .25" />
+      <geom name="m01_satin_aluminum" type="mesh" mesh="m01_satin_aluminum" rgba="0.70797927 0.74351236 0.78316006 1" group="2" contype="0" conaffinity="0" mass="0" />
+      <geom name="m04_carbon_composite" type="mesh" mesh="m04_carbon_composite" rgba="0.16655148 0.18761213 0.22672841 1" group="2" contype="0" conaffinity="0" mass="0" />
+      <geom name="m02_polished_nickel" type="mesh" mesh="m02_polished_nickel" rgba="0.8509431 0.87898723 0.91515357 1" group="2" contype="0" conaffinity="0" mass="0" />
+      <geom name="m03_titanium_tube" type="mesh" mesh="m03_titanium_tube" rgba="0.52882723 0.55580116 0.59840849 1" group="2" contype="0" conaffinity="0" mass="0" />
+      <geom name="m05_black_anodized_aluminum" type="mesh" mesh="m05_black_anodized_aluminum" rgba="0.11492186 0.13195214 0.16306214 1" group="2" contype="0" conaffinity="0" mass="0" />
+      <geom name="m06_harness_sleeving" type="mesh" mesh="m06_harness_sleeving" rgba="0.11492186 0.1251166 0.14571094 1" group="2" contype="0" conaffinity="0" mass="0" />
+      <geom name="m08_warm_white_coating" type="mesh" mesh="m08_warm_white_coating" rgba="0.83495222 0.83894758 0.81499951 1" group="2" contype="0" conaffinity="0" mass="0" />
+      <geom name="m10_amber_bonding_ribbon" type="mesh" mesh="m10_amber_bonding_ribbon" rgba="0.73560364 0.42212697 0.13195214 1" group="2" contype="0" conaffinity="0" mass="0" />
+      <geom name="m07_ceramic_white" type="mesh" mesh="m07_ceramic_white" rgba="0.91515357 0.91917952 0.92723578 1" group="2" contype="0" conaffinity="0" mass="0" />
+      <geom name="m15_copper_liner" type="mesh" mesh="m15_copper_liner" rgba="0.70797927 0.40705434 0.25192403 1" group="2" contype="0" conaffinity="0" mass="0" />
+      <geom name="m09_golden_polyimide_film" type="mesh" mesh="m09_golden_polyimide_film" rgba="0.92723578 0.66867194 0.28097771 1" group="2" contype="0" conaffinity="0" mass="0" />
+      <geom name="m16_heat_shield" type="mesh" mesh="m16_heat_shield" rgba="0.38078974 0.33982376 0.35467534 1" group="2" contype="0" conaffinity="0" mass="0" />
+      <geom name="m17_recess" type="mesh" mesh="m17_recess" rgba="0.064787949 0.071704141 0.091435905 1" group="2" contype="0" conaffinity="0" mass="0" />
+      <geom name="m21_harness_tracer" type="mesh" mesh="m21_harness_tracer" rgba="0.65691669 0.29926606 0.23390445 1" group="2" contype="0" conaffinity="0" mass="0" />
+      <geom name="m11_light_gold_foil" type="mesh" mesh="m11_light_gold_foil" rgba="0.95143947 0.7672804 0.40705434 1" group="2" contype="0" conaffinity="0" mass="0" />
+      <geom name="m12_silver_thermal_blanket" type="mesh" mesh="m12_silver_thermal_blanket" rgba="0.68830222 0.71192017 0.7553886 1" group="2" contype="0" conaffinity="0" mass="0" />
+      <geom name="m14_metallized_seam" type="mesh" mesh="m14_metallized_seam" rgba="0.84294451 0.85494473 0.88701367 1" group="2" contype="0" conaffinity="0" mass="0" />
+      <geom name="m13_smoked_silver_film" type="mesh" mesh="m13_smoked_silver_film" rgba="0.50962978 0.53267377 0.59840849 1" group="2" contype="0" conaffinity="0" mass="0" />
+      <geom name="m23_photovoltaic_contact" type="mesh" mesh="m23_photovoltaic_contact" rgba="0.63736367 0.6647516 0.75935081 1" group="2" contype="0" conaffinity="0" mass="0" />
+      <geom name="m24_silver_grid" type="mesh" mesh="m24_silver_grid" rgba="0.38453284 0.42968024 0.57513558 1" group="2" contype="0" conaffinity="0" mass="0" />
+      <geom name="m25_triple_junction_08" type="mesh" mesh="m25_triple_junction_08" rgba="0.11153998 0.28097771 0.44861154 1" group="2" contype="0" conaffinity="0" mass="0" />
+      <geom name="m25_triple_junction_07" type="mesh" mesh="m25_triple_junction_07" rgba="0.11831206 0.24109888 0.42212697 1" group="2" contype="0" conaffinity="0" mass="0" />
+      <geom name="m25_triple_junction_10" type="mesh" mesh="m25_triple_junction_10" rgba="0.13538111 0.23390445 0.44103086 1" group="2" contype="0" conaffinity="0" mass="0" />
+      <geom name="m25_triple_junction_09" type="mesh" mesh="m25_triple_junction_09" rgba="0.14571094 0.27733171 0.49049241 1" group="2" contype="0" conaffinity="0" mass="0" />
+      <geom name="m20_electrical_braid" type="mesh" mesh="m20_electrical_braid" rgba="0.87096689 0.50196752 0.14226066 1" group="2" contype="0" conaffinity="0" mass="0" />
+      <geom name="m22_array_backplane" type="mesh" mesh="m22_array_backplane" rgba="0.09476306 0.12171037 0.20887204 1" group="2" contype="0" conaffinity="0" mass="0" />
+      <geom name="m18_sapphire_optics" type="mesh" mesh="m18_sapphire_optics" rgba="0.084812096 0.21599991 0.31764807 1" group="2" contype="0" conaffinity="0" mass="0" />
+    </body>
+  </worldbody>
+  <actuator>
+    <motor name="lift" site="thrust" gear="0 0 1 0 0 0" ctrlrange="0 1200" ctrllimited="true" />
+    <motor name="roll" site="thrust" gear="0 0 0 1 0 0" ctrlrange="-20 20" ctrllimited="true" />
+    <motor name="pitch" site="thrust" gear="0 0 0 0 1 0" ctrlrange="-20 20" ctrllimited="true" />
+    <motor name="yaw" site="thrust" gear="0 0 0 0 0 1" ctrlrange="-20 20" ctrllimited="true" />
+  </actuator>
+  <sensor>
+    <accelerometer name="accelerometer" site="imu" />
+    <gyro name="gyro" site="imu" />
+    <framequat name="attitude" objtype="body" objname="base_link" />
+  </sensor>
+</mujoco>

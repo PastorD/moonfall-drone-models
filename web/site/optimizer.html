@@ -1,0 +1,897 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080e16">
+<title>MoonFall · Lunar hop optimizer</title>
+<style>
+:root{color-scheme:dark;--bg:#080e16;--panel:#101923;--line:#263342;--muted:#a0afc2;--ink:#f2f6fc;--green:#6cdeb0;--boost:#ffa855;--coast:#57d8e7;--brake:#bb9bff;--blue:#83bfff;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;--gap:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.42 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit;accent-color:var(--coast);font-variant-numeric:tabular-nums}
+button,select,summary{cursor:pointer}button{-webkit-tap-highlight-color:transparent}
+button,select{border:1px solid var(--line);background:#14202d;border-radius:8px;font-weight:550;font-size:.875rem;min-height:36px;display:inline-flex;gap:8px;align-items:center;justify-content:center;padding:7px 13px;transition:background .14s,border-color .14s}
+button:hover,select:hover{background:#1a2a3b;border-color:#456074}
+button:disabled,select:disabled,input:disabled{cursor:default;opacity:.42}
+button:focus-visible,summary:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--coast);outline-offset:3px}
+button svg,.ico{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}h1,h2,h3,p{margin:0}h2{font-size:1.06rem;letter-spacing:-.018em;font-weight:620}h3{font-size:1rem}
+strong{font-weight:600}
+a{color:var(--coast);text-underline-offset:3px}a:hover{color:white}
+body>header{border-bottom:1px solid #1e2b39;background:#0c131d}
+.wrap{width:min(100%,1530px);margin:auto;padding:0 clamp(16px,2.5vw,42px)}
+nav,.row,.actions,.head,.brand,.key,.legend,.hline,.phaseTitle,.value,.speed,.check{display:flex;align-items:center}
+nav,.head,.hline{justify-content:space-between}
+nav{height:69px;gap:12px}.brand{gap:12px}.brand h1{font-size:1.46rem;font-weight:670;letter-spacing:-.045em}.brand .mark{width:42px;height:42px}
+.tagline{border-left:1px solid #334253;margin-left:5px;padding-left:18px;font-size:1rem;color:#b4c3d4;letter-spacing:.005em}
+.actions{gap:10px}.quiet{background:none;border-color:transparent;color:#b3c2d3}
+#download{background:#1b2e39;border-color:#2b4955;color:#9aedf1}#download:hover{background:#21404d}
+main.wrap{display:grid;grid-template-columns:clamp(294px,23.6vw,340px) minmax(0,1fr);align-items:start;gap:20px;padding-top:20px;padding-bottom:30px}
+.left,.right{display:grid;gap:var(--gap);min-width:0}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;min-width:0;overflow:hidden}
+.box>.head{padding:15px 19px 0;gap:8px}
+.pad{padding:17px 20px}
+.muted{color:var(--muted)}
+.hero{isolation:isolate;position:relative;min-height:147px;display:flex;align-items:center;padding:15px 19px;background:radial-gradient(ellipse 68% 150% at 80% 65%,#213950,#111c29 68%,#101923);border-bottom:1px solid var(--line)}
+.hero:before{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(#98bcea11 1px,transparent 1px),linear-gradient(90deg,#98bcea11 1px,transparent 1px);background-size:22px 22px;mask-image:linear-gradient(90deg,transparent,#000)}
+.hero img{position:absolute;width:55%;height:auto;max-height:96%;object-fit:contain;right:2%;top:50%;transform:translateY(-50%);filter:drop-shadow(0 10px 7px #0007);z-index:-1}
+.hero .orb{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+.eyebrow{font-family:var(--mono);color:var(--muted);letter-spacing:.08em;font-size:.75rem;font-weight:500;text-transform:uppercase}
+.tw{font-size:1.88rem;letter-spacing:-.045em;line-height:1.2;margin:4px 0 5px;font-weight:550}
+.tw small{font-size:.9rem;color:var(--muted);letter-spacing:0;font-weight:500}
+.status{display:inline-flex;gap:6px;align-items:center;line-height:1;font-size:.8125rem;font-weight:600;color:var(--green)}
+.status.bad{color:#ffb682}.status svg{width:15px;height:15px}
+#controlsHead{padding:12px 18px 4px;min-height:44px}
+#reset{min-height:28px;padding:3px 0 3px 5px;font-size:.84rem;gap:5px}#reset svg{width:15px;height:15px}
+#reset:hover{color:var(--coast);background:none;border-color:transparent}
+#controls{padding:0 19px 10px}
+.field{padding:9px 0 6px}
+.field label{font-size:.9rem;color:#dbe4f0;font-weight:500;line-height:1.25}
+.field label sub{font-size:70%}
+.field .hline{gap:5px}
+.value{background:#0b131e;border:1px solid #304054;border-radius:6px;height:32px;min-width:100px;text-align:right;justify-content:flex-end;padding-right:8px;gap:6px}
+.value:focus-within{border-color:var(--coast)}
+.value input{border:0;outline:none;font-family:var(--mono);font-size:.92rem;background:none;text-align:right;width:70px;font-weight:500;padding:0;appearance:textfield;-moz-appearance:textfield}
+.value input::-webkit-outer-spin-button,.value input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.value span{font-size:.81rem;color:#9eb2c8}
+input[type=range]{--v:0%;--track:linear-gradient(90deg,var(--coast) var(--v),#2d3e51 var(--v));outline-offset:2px;display:block;width:100%;margin:7px 0 0;padding:0;cursor:pointer;appearance:none;-webkit-appearance:none;height:21px;background:transparent;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--track);border-radius:4px}
+input[type=range]::-moz-range-track{height:4px;background:var(--track);border-radius:4px}
+input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:14px;height:14px;background:#77e4ef;box-shadow:0 0 0 3px #10212b;border:1.5px solid #b7f5f6;border-radius:50%;margin-top:-5px}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;background:#77e4ef;box-shadow:0 0 0 3px #10212b;border:1.5px solid #b7f5f6;border-radius:50%}
+.field input[type=range]:hover{filter:brightness(1.17)}
+#toggleInputs,#mobileSummary{display:none}
+.fuel{padding:16px 19px 17px;border-top:1px solid var(--line);background:#0d1621}
+.fuel .hline{font-size:.875rem;gap:5px}
+.fuel .hline:first-child{font-weight:550;color:#dfe9f3}
+.gauge{margin:10px 0 11px;height:8px;display:flex;border-radius:4px;background:#283849;overflow:hidden}
+.gauge i{display:block;transition:width .12s}#massB1{background:var(--boost)}#massB2{background:var(--brake)}
+.fuel .extra{margin-top:7px;color:var(--muted);font-size:.82rem}.fuel .extra span:last-child{color:#dfe8f4}
+.info{color:var(--muted);font-size:.835rem;padding:0 4px;line-height:1.55}
+.quick{display:grid;gap:10px}.quick .hline{gap:6px}.quick button{font-size:.82rem;padding:6px;flex:1;min-height:34px;white-space:nowrap;background:#101923}.quick button:hover{background:#1a2839}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:17px 0}
+.metric{min-width:0;position:relative;padding:0 clamp(12px,1.6vw,26px)}
+.metric+.metric{border-left:1px solid #2a3848}
+.metric label{display:flex;align-items:center;gap:8px;font-size:.88rem;color:#afc0d3;font-weight:500;white-space:nowrap}
+.metric svg{height:17px;width:17px;stroke-width:1.7;color:#87a0b9}
+.metric strong{display:block;font-size:clamp(1.5rem,2vw,2rem);line-height:1.15;letter-spacing:-.035em;font-weight:560;white-space:nowrap;margin-top:7px}
+.metric small{font-weight:450;color:#a7b8ca;font-size:.935rem;letter-spacing:0;margin-left:5px}
+.metric:first-child strong,.metric:first-child label svg{color:var(--coast)}
+.legend{gap:19px;color:#d6dfed;font-size:.875rem}.key{gap:7px;white-space:nowrap}
+.key i{width:19px;height:0;border-top:3px solid var(--c);border-radius:1px}.key:nth-child(2) i{border-top-style:dashed}
+.pathBox{background:linear-gradient(#101923 12%,#0c1621 56%,#101923)}
+.pathBox .head{padding-top:14px;padding-bottom:4px}
+.switch{display:flex;background:#0a121d;border:1px solid #293748;border-radius:7px;padding:2px}
+.switch button{min-height:24px;border:none;background:none;font-size:.8rem;color:#9eb0c4;padding:3px 11px;border-radius:5px;line-height:1}
+.switch button[aria-pressed=true]{background:#283749;color:#eff7ff}
+.chart{width:100%;position:relative;cursor:crosshair;touch-action:pan-y;user-select:none;overflow:hidden}
+.chart svg{display:block;width:100%;height:100%;overflow:hidden}
+.chart text{font-family:inherit;fill:#a6b8cc;font-weight:400;font-size:12.5px;font-variant-numeric:tabular-nums;pointer-events:none}
+.chart .axis{font-size:13px;fill:#bfccda;font-weight:500}
+.chart .flag{font-size:13px;font-family:var(--mono);font-weight:500;paint-order:stroke;stroke:#0c1621;stroke-width:4px;stroke-linejoin:round}
+.chart .pname{font-size:14px;font-weight:600}
+.chart .thin{stroke:#253343;stroke-width:1;vector-effect:non-scaling-stroke}
+#path{height:clamp(264px,31.5vh,384px)}
+#profile{height:clamp(157px,18vh,215px);margin-top:4px;margin-bottom:4px}
+#marker{pointer-events:none;position:absolute;width:0;height:0;left:0;top:0;will-change:transform;z-index:2;--sz:51px;--lift:36px}
+#craft{position:absolute;top:calc(0px - var(--lift));left:var(--nudge,0px);transform:translate(-50%,-50%) rotate(var(--rot));width:var(--sz);aspect-ratio:700/540;filter:drop-shadow(0 3px 5px #050913cc)}
+#craft img{position:absolute;width:100%;height:100%;z-index:1}
+#flame{position:absolute;left:39%;top:64%;width:22%;height:58%;background:linear-gradient(#fff 10%,#ffce81 40%,#ff913b00 100%);clip-path:polygon(9% 0,91% 0,50% 100%)}
+#marker:before{content:"";position:absolute;height:calc(var(--lift) - 14px);bottom:0;transform-origin:bottom;transform:rotate(var(--pin,0deg));border-left:1px dashed #ffffff8f}
+#marker:after{content:"";position:absolute;width:9px;height:9px;background:var(--col);border:2px solid #fff;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 5px #e8fdff16,0 0 17px var(--col)}
+#timecursor{position:absolute;top:0;left:0;border-left:1px solid #fff9;pointer-events:none}
+#timecursor:after{content:"";position:absolute;top:var(--top);left:-1px;transform:translate(-50%,-50%);width:8px;height:8px;background:var(--col);border:2px solid white;border-radius:50%}
+.transport{border-top:1px solid #263342;padding:10px 19px;gap:12px;background:#111c28}
+#play{background:var(--coast);border:none;color:#06242b;border-radius:50%;width:36px;min-width:36px;height:36px;padding:0;min-height:36px}#play:hover{background:#89f1fb}#play svg{fill:currentColor;stroke:none;width:18px;height:18px}
+#rewind{border:none;background:none;padding:0;min-width:22px;min-height:30px;color:#d5e2f2}#rewind:hover{color:var(--coast)}
+#scrub{margin:0 4px;flex:1;min-width:35px;--track:linear-gradient(90deg,var(--boost) var(--a),#47b6c5 var(--a),#47b6c5 var(--b),var(--brake) var(--b))}
+#scrub::-webkit-slider-thumb{background:#fff;border-color:#fff;box-shadow:0 0 0 3px #121e2e90}
+#scrub::-moz-range-thumb{background:white;border-color:white}
+#time{font:500 .85rem var(--mono);white-space:nowrap}#time span{color:var(--muted)}
+select{appearance:none;background:transparent;border-color:#344455;font-size:.82rem;padding:4px 24px 4px 9px;min-height:30px;width:65px}
+select option{background:#131d2a}.speed{position:relative}
+.speed:after{content:"";position:absolute;top:calc(50% - 4px);right:10px;width:6px;height:6px;border:solid #aabccd;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);pointer-events:none}
+.live{display:flex;align-items:center;justify-content:space-between;gap:7px 10px;padding:11px 19px 13px;font-size:.85rem;border-top:1px solid #263342;white-space:nowrap;color:var(--muted);background:#0e1722}
+.live b{color:#e5eef8;font:500 .84rem var(--mono);margin-left:4px}
+#now{font-weight:570;min-width:55px}.check{font-size:.86rem;color:#c5d4e6;gap:8px;cursor:pointer}
+.check input{appearance:none;width:31px;height:17px;background:#334353;border-radius:12px;position:relative;cursor:pointer;margin:0}
+.check input:before{content:"";width:11px;height:11px;border-radius:100%;position:absolute;top:3px;left:3px;background:#d3dfeb;transition:left .16s}
+.check input:checked{background:#5295a3}
+.check input:checked:before{left:17px;background:#fff}
+.phases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line)}
+.phases button{display:block;text-align:left;border:0;background:transparent;border-radius:0;padding:12px 18px 13px;min-width:0;position:relative;font-weight:400}
+.phases button+button{border-left:1px solid var(--line)}
+.phases button:hover{background:#182535}.phases button:focus-visible{outline-offset:-3px}
+.phases button[aria-pressed=true]{background:color-mix(in srgb,var(--c) 6%,transparent)}
+.phases button[aria-pressed=true]:before{content:"";position:absolute;top:-1px;height:2px;inset-inline:0;background:var(--c)}
+.phaseTitle{justify-content:space-between;color:#dce6f2;gap:4px;font-size:.91rem}
+.phaseTitle strong{color:var(--c);letter-spacing:.006em}
+.phaseSub{margin-top:5px;font-size:.82rem;color:#adc0d4;display:flex;gap:4px;flex-wrap:wrap;justify-content:space-between}
+#note{font-size:.92rem;line-height:1.55;border:1px solid #654a35;color:#ffd6ae;background:#2a211e;padding:13px 17px;border-radius:10px}#note strong{color:#ffc684}
+#note button{background:none;border:none;font-size:inherit;padding:0;min-height:auto;color:#ffcf8a;text-decoration:underline;text-underline-offset:3px}
+#summaryLine{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:.84rem;padding:1px 3px}
+#result{color:#b5c7dc;font-weight:500}#result svg{color:var(--green);vertical-align:middle;margin-right:6px;height:16px}
+#summaryLine button{padding:0;min-height:22px;background:none;border:none;font-size:.84rem;color:var(--coast)}
+.nosol{display:grid;place-items:center;text-align:center;min-height:350px;padding:40px 24px}
+.nosol h2{font-size:1.32rem;margin-bottom:.6rem}.nosol p{color:#b4c3d6;max-width:44ch}.nosol button{margin-top:20px;color:var(--coast)}
+dialog{width:min(750px,94vw);max-height:89dvh;overflow:auto;color:var(--ink);background:#111c29;border:1px solid #3a4a5e;box-shadow:0 25px 80px #0008;padding:0;border-radius:14px}
+dialog::backdrop{background:#03070dc9;backdrop-filter:blur(3px)}
+dialog header{padding:15px 23px;position:sticky;top:0;background:#131f2e;border-bottom:1px solid #2a3c50;z-index:2}
+dialog h2{font-size:1.24rem}
+dialog article{padding:5px 24px 26px;line-height:1.56;color:#c4d1e3}
+dialog h3{margin:18px 0 6px;font-size:1.06rem;color:#fff}dialog p+p{margin-top:8px}
+dialog .eq{background:#0a1420;color:#c7eff9;border-radius:9px;margin:12px 0;padding:12px 15px;font:500 .9rem/1.8 var(--mono);overflow-wrap:break-word}
+dialog ul{padding-left:19px;margin:6px 0 0}dialog li{margin:4px 0}
+dialog summary{color:#93cfeb;margin-top:12px}dialog details p{font-size:.94rem;padding-top:6px}
+#close{padding:6px;min-width:34px;min-height:34px}
+#testReport{color:#d3e5fc;border-left:2px solid var(--coast);padding:2px 0 2px 15px}
+@media(min-width:1051px) and (max-height:800px){
+ nav{height:59px}main.wrap{padding-top:14px;gap:15px}.left,.right{gap:12px}.stats{padding:13px 0}
+ #path{height:238px}#profile{height:144px}.box>.head{padding-top:11px}.hero{min-height:125px}.hero img{width:53%}.field{padding:6px 0 4px}
+ .transport{padding-block:7px}.live{padding-block:9px}.phases button{padding-block:10px}
+}
+@media(max-width:1140px){
+ main.wrap{gap:14px}.wrap{padding-inline:16px}.live{font-size:.81rem;padding-inline:13px;gap:7px}.live b{margin-left:2px;font-size:.79rem}
+ .metric label{font-size:.83rem;gap:5px}.phaseSub{font-size:.78rem}.phases button{padding-inline:13px}.phaseTitle{font-size:.86rem}.legend{gap:12px}.box>.head{padding-inline:15px}
+}
+@media(max-width:1000px){
+ main.wrap{grid-template-columns:1fr;gap:12px;padding-top:14px}.left{gap:0}.hero{display:none}
+ #controlsHead{padding:10px 15px;display:flex;justify-content:space-between}.left h2{display:none}#toggleInputs{display:inline-flex;background:transparent;border:0;min-height:32px;padding:0;gap:9px;color:#e6effa;font-size:.96rem}
+ #toggleInputs svg{color:var(--coast)}#mobileSummary{display:block;color:var(--muted);font-size:.85rem;flex:1;margin-left:18px}
+ #controlBody{display:none}.expanded #controlBody{display:block}#controls{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;padding:2px 17px 12px}
+ .fuel{display:grid;grid-template-columns:1fr 1fr;gap:3px 22px;padding-block:12px}.gauge{margin:6px 0;grid-row:2}.fuel .extra{margin-top:0}
+ .info,.quick{display:none}.expanded .info,.expanded .quick{display:grid;margin-top:10px}.quick .hline{gap:10px}.stats{padding:14px 0}
+ .right{gap:12px}.metric label{font-size:.85rem}nav{height:61px}
+}
+@media(max-width:700px){
+ .wrap{padding-inline:10px}.brand .mark{width:35px;height:35px}.brand{gap:8px}.brand h1{font-size:1.3rem}.actions{gap:7px}.actions button{min-width:36px;padding:7px 9px;font-size:.8rem}.tagline{display:none}
+ main.wrap{padding-top:10px;gap:10px}#mobileSummary{font-size:.8rem;margin-left:10px}.metric label{font-size:.8rem;gap:4px}.metric svg{display:none}.metric strong{font-size:1.28rem}.metric small{font-size:.76rem;margin-left:3px}
+ .metric{padding-inline:10px}#controls{grid-template-columns:1fr;gap:0}.field{padding:5px 0 3px}.fuel{display:block}.fuel .extra{margin-top:4px}.gauge{margin:10px 0}
+ .pathBox .head{flex-wrap:wrap;gap:8px}.legend{order:3;width:100%;justify-content:center;gap:20px;font-size:.83rem}.live{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 4px;padding:10px 13px}.live b{font-size:.8rem}#now{display:none}
+ .transport{padding:9px 11px;gap:9px;flex-wrap:wrap}.transport #play{width:33px;min-width:33px;min-height:33px;height:33px}#time{font-size:.78rem}#scrub{margin:0 1px}
+ .speed select{width:56px;padding-inline:6px 14px;font-size:.8rem}.speed:after{right:7px}
+ #profile{height:155px}.chart text{font-size:12px}.chart .pname{font-size:12px}.chart .axis,.chart .flag{font-size:12px}
+ .phaseTitle{align-items:flex-start;flex-direction:column;gap:3px;font-size:.82rem}.phases button{padding:10px 11px}.phaseSub{font-size:.78rem;display:grid;gap:3px}
+ #marker{--sz:40px;--lift:31px}dialog article{padding-inline:16px}dialog header{padding:11px 16px}dialog h2{font-size:1.07rem}
+}
+@media(max-width:520px){
+ .stats{grid-template-columns:1fr 1fr;row-gap:12px;padding:12px 0}
+ .metric{padding-inline:15px}.metric strong{margin-top:3px;font-size:1.36rem}.metric small{font-size:.82rem}.metric label{font-size:.8125rem;gap:6px}.metric label svg{display:block;width:15px;height:15px}
+ .metric:nth-child(3){border-left:0}.actions .quiet span{display:none}#mobileSummary{font-size:.75rem;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}#controlsHead{gap:6px;padding:8px 12px}
+ #path{height:235px}#marker{--sz:35px;--lift:30px}#time span{display:none}.transport{gap:7px}.live{font-size:.77rem}.live b{font-size:.76rem}.phaseTitle,.phaseSub{font-size:.78rem}
+ .phases button{padding-inline:8px}.check{font-size:.81rem}h2{font-size:1rem}#summaryLine{font-size:.8rem;gap:5px}
+ #result{max-width:100%}.legend{gap:16px;justify-content:space-between}
+}
+@media(max-width:370px){.live{grid-template-columns:repeat(2,1fr)}.legend{gap:6px}.phaseSub{font-size:.75rem}.phaseTitle{font-size:.76rem}.phases button{padding-inline:5px}.quick button{white-space:normal}.actions button{padding:6px}.transport{gap:5px}#mobileSummary{margin-left:0}}
+.att{border-top:1px solid var(--line);padding:16px 19px 8px}
+.att h2{display:flex;align-items:center;gap:7px;margin-bottom:7px}
+.att h2 svg{color:var(--coast);width:19px;height:19px}
+.att .description,.rot-desc{font-size:.815rem;color:#aabbcd;line-height:1.47}
+.att .description{margin-bottom:9px}
+.endpoint{display:flex;align-items:center;gap:7px;padding:4px 0}
+.endpoint label{flex:1;color:#dbe4f0;font-size:.9rem}
+.endpoint .value{width:78px;min-width:0;gap:4px;justify-content:center;padding:0 5px}
+.endpoint .value input{width:48px}
+.endpoint .value:has(input:disabled){opacity:.54}
+.endpoint select{width:91px;font-weight:500;background-color:#0b131e;min-height:32px;border-radius:6px;padding-left:9px;font-size:.85rem}
+#rotInputs{padding-top:4px}
+#rotInputs .value{min-width:105px}
+#rotInputs .value input{width:50px}
+.derived{border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:11px 0 6px;margin-top:4px;color:#acbed2;font-size:.84rem}
+.derived b{color:#def1fb;font-weight:500;font-family:var(--mono)}
+.att em,.rot-desc em{font-style:normal;color:#e7eff8}
+#torquePlot{height:clamp(174px,20vh,230px);margin:3px 0 0}
+#momCursor{position:absolute;top:0;left:0;border-left:1px solid #fff9;pointer-events:none}
+#momCursor:after{content:"";position:absolute;top:var(--top);left:-1px;transform:translate(-50%,-50%);width:8px;height:8px;background:var(--col);border:2px solid white;border-radius:50%}
+.torque-sub{display:flex;align-items:center;padding:10px 19px 2px;gap:10px 22px;flex-wrap:wrap;color:#afc0d0;font-size:.85rem}
+.torque-sub strong,.torque-stats b{color:#eef5ff;font-weight:500}
+.torque-sub .dash{display:inline-block;width:18px;vertical-align:middle;margin-right:6px;border-top:1.8px dashed #f89794}
+.torque-sub em{font-style:normal;color:#ffaca8}
+.torque-stats{display:grid;grid-template-columns:repeat(4,1fr);justify-content:space-between;gap:0;border-top:1px solid var(--line);padding:13px 0;background:#0e1722}
+.torque-stats>span{padding:0 17px;font-size:.82rem;color:#afc0d0;line-height:1.55}
+.torque-stats>span+span{border-left:1px solid var(--line)}
+.torque-stats b{display:block;font-family:var(--mono);font-size:.94rem;white-space:nowrap}
+#rotClock{color:#d6e4f2;font-family:var(--mono);font-size:.85rem}
+#torqueTitle{display:flex;align-items:center;gap:11px}
+#realPitch{font-size:.82rem}
+#torquePlay{min-height:28px;padding:3px 6px;color:var(--coast);background:#152630}
+#torquePlay svg{fill:currentColor;stroke:none;width:14px;height:14px}
+.rot-desc{margin-top:5px}
+#summaryLine{gap:7px;font-size:.825rem}
+#result{flex:1;min-width:230px}
+#angle{font-variant-numeric:tabular-nums}
+#pitchPane{scroll-margin:12px}
+#mobileRot{display:none}
+@media(min-width:1001px){.hero{min-height:120px}.field{padding:6px 0 4px}.att{padding-top:14px}.att h2{font-size:1rem}.left{gap:12px}}
+@media(max-width:1000px){
+ .att h2{display:flex;justify-content:space-between;font-size:1rem}.att h2 svg{display:none}
+ #pitchPane{padding:14px 17px 10px}.endpoints,#rotInputs{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
+ .att .description{margin:5px 0 7px}.derived{padding:8px 0 4px}
+ #mobileRot{display:inline-flex;background:none;padding:0;min-height:0;border:0;color:#81eaf5;font-size:.81rem}
+ #torqueBox .head{flex-wrap:wrap}
+}
+@media(max-width:700px){
+ .endpoints,#rotInputs{grid-template-columns:1fr}
+ #torqueTitle{gap:7px}#torqueTitle h2{font-size:1rem}
+ #torquePlot{height:170px}
+ .torque-sub{padding:8px 14px 3px;gap:5px 13px;font-size:.79rem}
+ .torque-stats{padding:10px 0;grid-template-columns:1fr 1fr;gap:10px 0}
+ .torque-stats b{font-size:.88rem}.torque-stats>span:nth-child(3){border-left:0}
+ .torque-stats>span{padding-inline:14px}
+ #torqueBox .check{font-size:.82rem}
+}
+@media(max-width:420px){
+ #torqueTitle h2{font-size:.955rem}
+ .torque-stats>span{padding-inline:12px}
+ #rotClock{font-size:.76rem}
+ #summaryLine{font-size:.79rem}
+ .att .value input{font-size:.88rem}
+}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden">
+<defs>
+<symbol id="drop" viewBox="0 0 24 24"><path d="M12 2C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-13z"/><path d="M8 15q0 3 3 3"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="height" viewBox="0 0 24 24"><path d="M3 20h18M12 16V3M7 8l5-5 5 5M5 13H3m18 0h-2"/></symbol>
+<symbol id="delta" viewBox="0 0 24 24"><path d="M3 18a10 10 0 1 1 18 0zm9-5 5-5"/><circle cx="12" cy="13" r="1.3"/></symbol>
+<symbol id="good" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.8"/><path d="m7.5 12 3 3 6.4-6.4"/></symbol>
+<symbol id="bad" viewBox="0 0 24 24"><path d="M12 3 2 21h20zM12 10v4m0 3v.1"/></symbol>
+<symbol id="again" viewBox="0 0 24 24"><path d="M3 5v6h6"/><path d="M3 11a9 9 0 1 1 2 7"/></symbol>
+<symbol id="go" viewBox="0 0 24 24"><path d="M6 4a1 1 0 0 1 1.5-.85l13 8a1 1 0 0 1 0 1.7l-13 8A1 1 0 0 1 6 20Z"/></symbol>
+<symbol id="stop" viewBox="0 0 24 24"><path d="M5 4h5v16H5zM14 4h5v16h-5z"/></symbol>
+<symbol id="settings" viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h5m4 0h9"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></symbol>
+</defs>
+</svg>
+<header>
+ <nav class="wrap">
+  <div class="brand">
+   <svg viewBox="0 0 46 46" class="mark" aria-hidden="true">
+    <circle cx="22" cy="24" r="16.8" fill="#27394e"/>
+    <path d="M30.7 9.6A16.8 16.8 0 1 0 36 33a17.7 17.7 0 0 1-20.5-3.3C9.2 23.7 15 10.8 30.7 9.6" fill="#dce8f6"/>
+    <path d="M3 32Q24 1 42 11" stroke="#59dcea" stroke-width="2.1" fill="none" stroke-linecap="round"/>
+    <circle cx="39.5" cy="10" r="3.2" stroke="#0c131d" stroke-width="1.3" fill="#7df1f2"/>
+    <circle cx="14" cy="33" r="2.5" fill="#97adc4"/><circle cx="20" cy="37" r="1" fill="#97adc4"/>
+   </svg>
+   <h1>MoonFall</h1><span class="tagline">Minimum-fuel lunar hop</span>
+  </div>
+  <div class="actions">
+   <button id="math" class="quiet" title="Model, equations and solver checks" aria-label="Model and math"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><span>Model &amp; math</span></button>
+   <button id="download" title="Download the time history in SI units"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Export CSV</button>
+  </div>
+ </nav>
+</header>
+<main class="wrap">
+ <aside class="left" id="side">
+  <section class="box">
+   <div class="hero">
+    <svg class="orb" viewBox="0 0 320 147" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g stroke="#88badf30" fill="none"><circle cx="232" cy="76" r="82" stroke-dasharray="4 6"/><circle cx="232" cy="76" r="103"/><path d="M109 100 321 35M121 63l200 19" stroke-dasharray="3 6"/></g></svg>
+    <img id="drone" alt="Three-legged MoonFall drone" src="./drone.webp">
+    <div><div class="eyebrow">Lunar T/W</div><div class="tw" id="twr">—</div><span class="status" id="status" aria-live="polite"></span></div>
+   </div>
+   <div id="controlsHead" class="head">
+    <h2>Hop inputs</h2>
+    <button id="toggleInputs" aria-expanded="false" aria-controls="controlBody"><svg><use href="#settings"/></svg><span>Adjust inputs</span></button>
+    <span id="mobileSummary"></span>
+    <button class="quiet" id="reset" title="Restore the 1 km example"><svg><use href="#again"/></svg>Reset</button>
+   </div>
+   <div id="controlBody">
+    <div id="controls"></div>
+    <section class="att" id="pitchPane">
+     <h2><svg class="ico" viewBox="0 0 24 24"><path d="M3 20h18M12 20V4m0 16L21 7M4 13A11 11 0 0 1 19 5m-1-3 1 3-3 1"/></svg>Pitch dynamics<button id="mobileRot">View charts</button></h2>
+     <p class="description">Upright is 0°. Positive pitch leans toward the target. Both ends have zero pitch rate.</p>
+     <div class="endpoints">
+      <div class="endpoint"><label for="pitch0">Takeoff</label><div class="speed"><select id="mode0" aria-label="Takeoff pitch constraint"><option value="fixed">Fixed</option><option value="limit">± limit</option><option value="free">Free</option></select></div><div class="value"><input type="number" id="pitch0" aria-label="Takeoff pitch in degrees" min="-85" max="85" step="any" value="0"><span>°</span></div></div>
+      <div class="endpoint"><label for="pitch1">Landing</label><div class="speed"><select id="mode1" aria-label="Landing pitch constraint"><option value="fixed">Fixed</option><option value="limit">± limit</option><option value="free">Free</option></select></div><div class="value"><input type="number" id="pitch1" aria-label="Landing pitch in degrees" min="-85" max="85" step="any" value="0"><span>°</span></div></div>
+     </div>
+     <div id="rotInputs"></div>
+     <div class="derived"><span>Max pitch acceleration</span><b id="aMax"></b></div>
+    </section>
+
+    <div class="fuel">
+     <div class="hline"><span>Propellant budget</span><span id="budget"></span></div>
+     <div class="gauge" id="gauge"><i id="massB1"></i><i id="massB2"></i></div>
+     <div class="hline extra"><span id="balanceLabel">Remaining</span><span id="balance"></span></div>
+     <div class="hline extra"><span>Dry mass</span><span id="dry"></span></div>
+    </div>
+   </div>
+  </section>
+  <div class="quick">
+   <div class="hline"><button data-preset="short">Short hop</button><button data-preset="low">Low thrust</button><button data-preset="tight">Low fuel</button></div>
+  </div>
+  <p class="info">Inputs are examples. NASA reports a 250 kg fully fueled vehicle. Set wet mass to the mass at the start of this hop.</p>
+ </aside>
+ <div class="right">
+  <section class="box stats" aria-label="Optimized results">
+   <div class="metric"><label><svg class="ico"><use href="#drop"/></svg>Fuel required</label><strong id="fuelval">—</strong></div>
+   <div class="metric"><label><svg class="ico"><use href="#clock"/></svg>Flight time</label><strong id="durval">—</strong></div>
+   <div class="metric"><label><svg class="ico"><use href="#height"/></svg>Peak altitude</label><strong id="apexval">—</strong></div>
+   <div class="metric"><label><svg class="ico"><use href="#delta"/></svg>Total Δv</label><strong id="dvval">—</strong></div>
+  </section>
+  <div id="note" role="status" hidden></div>
+  <div id="noFlight" class="box nosol" hidden><div><h2 id="noTitle"></h2><p id="noText"></p><button id="raise"></button></div></div>
+  <section id="pathBox" class="box pathBox">
+   <div class="head">
+    <h2>Flight path</h2>
+    <div class="legend"><span class="key" style="--c:var(--boost)"><i></i>Boost</span><span class="key" style="--c:var(--coast)"><i></i>Coast</span><span class="key" style="--c:var(--brake)"><i></i>Brake</span></div>
+    <div class="switch" role="group" aria-label="Trajectory axis scale"><button id="fit" aria-pressed="true" title="Fit the altitude range">Fit</button><button id="aspect" aria-pressed="false" title="Equal X and Z scales">1:1</button></div>
+   </div>
+   <div class="chart" id="path" aria-label="Position in the X–Z plane. Drag along the curve to scrub time.">
+    <svg id="pathSVG" role="img" aria-label="Horizontal distance versus altitude"></svg>
+    <div id="marker" aria-hidden="true"><div id="craft"><div id="flame"></div><img id="flying" alt=""></div></div>
+   </div>
+   <div class="row transport">
+    <button id="play" aria-label="Play hop" title="Play or pause"><svg><use href="#go"/></svg></button>
+    <button id="rewind" aria-label="Return to liftoff" title="Return to liftoff"><svg viewBox="0 0 24 24"><path d="M5 5v14M19 5 8 12l11 7z"/></svg></button>
+    <input id="scrub" type="range" min="0" max="100000" step="1" value="0" aria-label="Flight time">
+    <output id="time" for="scrub"></output>
+    <div class="speed"><select id="speed" aria-label="Playback rate"><option value=".5">0.5×</option><option value="1">1×</option><option value="2">2×</option><option value="5" selected>5×</option><option value="10">10×</option></select></div>
+   </div>
+   <div class="live" aria-label="Current flight state"><span id="now"></span><span>X <b id="x"></b></span><span>Z <b id="z"></b></span><span>Vx <b id="vx"></b></span><span>Vz <b id="vz"></b></span><span>Pitch <b id="angle"></b></span><span>Thrust <b id="force"></b></span></div>
+  </section>
+  <section class="box" id="thrustBox">
+   <div class="head"><h2>Thrust vs. time</h2><label class="check"><input id="tilt" type="checkbox" checked>Body pitch</label></div>
+   <div class="chart" id="profile" aria-label="Body thrust versus flight time. Drag to change time."><svg id="thrustSVG" role="img" aria-label="Thrust profile and phase changes"></svg><div id="timecursor"></div></div>
+   <div class="phases" id="phases"></div>
+  </section>
+  <section class="box" id="torqueBox">
+   <div class="head">
+    <div id="torqueTitle"><h2>Required pitch torque</h2><button id="torquePlay" aria-label="Play torque history" title="Play or pause the whole hop"><svg><use href="#go"/></svg></button><span id="rotClock"></span></div>
+    <label class="check"><input id="rateToggle" type="checkbox">Pitch rate</label>
+   </div>
+   <div class="torque-sub">
+    <span><i class="dash"></i>Limit <em id="limitValue"></em></span>
+    <span>Peak <strong id="peakTorque"></strong></span><span>At limit <strong id="saturated"></strong></span>
+   </div>
+   <div class="chart" id="torquePlot" aria-label="Signed pitch torque throughout the hop. Drag to inspect."><svg id="momentSVG" role="img" aria-label="Pitch torque in newton meters with positive and negative limits"></svg><div id="momCursor"></div></div>
+   <div class="torque-stats" aria-label="Current attitude and torque">
+    <span>Torque<b id="tauNow"></b></span><span>Pitch<b id="thetaNow"></b></span><span>Pitch rate<b id="omegaNow"></b></span><span>Acceleration<b id="accNow"></b></span>
+   </div>
+  </section>
+  <div id="summaryLine"><span id="result"></span><button id="checks">Solver details</button></div>
+ </div>
+</main>
+<dialog id="theory" aria-labelledby="mathTitle">
+ <header class="head"><h2 id="mathTitle">Model &amp; optimization</h2><button id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg></button></header>
+ <article>
+  <h3>Current solution</h3>
+  <div id="testReport"></div>
+  <h3>One level-to-level hop</h3>
+  <p>Choose the final time, thrust magnitude and body tilt to minimize propellant consumption. Start and finish at rest on a flat surface. The mass entered is the wet mass at liftoff. At fixed wet mass, the propellant fraction changes the available budget and dry mass. It does not change the thrust acceleration or the required fuel.</p>
+  <div class="eq">minimize &nbsp; m₀ − m(t<sub>f</sub>) = ∫ T(t) dt / c<sub>e</sub><br>
+  r = (x, z) &nbsp; &nbsp; ṙ = v<br>
+  v̇ = (T/m)(sin θ, cos θ) − (0, g)<br>
+  ṁ = −T/c<sub>e</sub> &nbsp; &nbsp; c<sub>e</sub> = g₀ I<sub>sp</sub><br>
+  r(0) = (0, 0) &nbsp; &nbsp; r(t<sub>f</sub>) = (D, 0)<br>
+  v(0) = v(t<sub>f</sub>) = (0, 0) &nbsp; &nbsp; z ≥ 0<br>
+  0 ≤ T ≤ F<sub>max</sub> &nbsp; &nbsp; m ≥ m₀ (1 − p/100)</div>
+  <h3>Pitch dynamics and boundary conditions</h3>
+  <p>Only body +Z generates thrust. Positive pitch θ leans toward +X from vertical. Positive torque increases that angle. The two endpoint menus are independent. <strong>Fixed</strong> imposes the signed angle entered, <strong>± limit</strong> bounds its magnitude, and <strong>Free</strong> lets the optimizer choose it. Pitch rate is zero at liftoff and touchdown in every mode.</p>
+  <div class="eq">θ̇ = ω &nbsp;&nbsp; ω̇ = τ/J &nbsp;&nbsp; |τ| ≤ τ<sub>max</sub><br>ω(0) = ω(t<sub>f</sub>) = 0<br>θ(0) ∈ Θ<sub>takeoff</sub> &nbsp;&nbsp; θ(t<sub>f</sub>) ∈ Θ<sub>landing</sub></div>
+  <p>J is constant pitch inertia in kg·m². The equations use radians. Charts and angle fields use degrees. A separate ideal actuator can apply signed torque during burns and coast, with no net translation or propellant charge. The main thrust goes through the center of mass. The model leaves out any reaction-wheel momentum limit, torque slew limit, attitude thruster fuel, changes in inertia, engine transients, terrain, leg clearance, lunar rotation and curvature.</p>
+  <p>The 20 N·m torque limit and 60 kg·m² inertia are illustrative inputs. At this setting the maximum angular acceleration is 0.333 rad/s², or about 19.1°/s². Only the ratio τ<sub>max</sub>/J affects the allowed rotation. Scaling both equally scales required torque without changing the flight.</p>
+  <p>Local gravity is 1.62 m/s². Specific impulse uses standard Earth gravity g₀ = 9.80665 m/s². Total Δv integrates T/m over time. It includes the thrust needed to counter gravity.</p>
+  <h3>Lift and tilt</h3>
+  <p>To avoid below-ground solutions at low thrust, the allowed pointing cone keeps a small positive vertical acceleration during full burns. Its limit adapts to the current mass.</p>
+  <div class="eq">cos θ ≥ 0.001 + 0.999 mg/F<sub>max</sub></div>
+  <p>At full thrust this retains at least 0.1% of the available upright acceleration above hover. The constraint is usually inactive. The first burn builds upward speed. During coast gravity changes the sign of vertical velocity, then the final burn brings it back to zero. Very low hops over a flat plane can be impractical over real terrain.</p>
+  <h3>How the solver works</h3>
+  <p>The ideal limit of instantaneous burns gives launch and braking impulses of magnitude √(gD) each, with 45° launch, a time of √(2D/g) and an apex of D/4. The minimum impulsive fuel is m₀[1 − exp(−2√(gD)/c<sub>e</sub>)]. Finite thrust takes time and usually uses more fuel.</p>
+  <p>The search minimizes total burn time at fixed mass flow. It varies the two full-power durations, coast duration and pitch schedule together. A free-pointing solution seeds the search and supplies a fuel lower bound. Finite torque can change both the burn switches and the shape of the hop.</p>
+  <details><summary>Coupled rotation and translation</summary>
+   <p>Each interval has a quadratic pitch profile, giving constant torque. Adjacent intervals share both angle and pitch rate. The knot placement is denser near the ends of each burn. Sequential quadratic programming adjusts the durations and pitch controls while enforcing the target position, zero terminal velocity, lift cone and signed torque limits. The solver checks the full interval torque analytically, including during coast.</p>
+   <p>The lift cone is enforced conservatively on quadratic Bézier control points. The angular limit grows concavely with cumulative burn time. A convex combination of admissible controls therefore stays inside the cone. A secondary coast adjustment reduces integrated squared torque when feasible without changing the burns.</p>
+   <p>Thrust acceleration is integrated with changing mass. The final check uses 16-point Gauss–Legendre quadrature on every interval. The reported solution is a local minimum estimate in this family of schedules. Additional burns, variable throttle and finer torque timing can give different fuel costs. A failed iteration does not prove infeasibility.</p>
+  </details>
+  <details><summary>Free-pointing reference</summary>
+   <p>For uniform gravity with unrestricted pointing, the velocity costate is affine in time. Normalizing by D and √(D/g), the solver uses q(t) = (d − t)P + hN with P = (cos φ, sin φ), N = (−sin φ, cos φ) and d at mid-coast. Matching primer norms at the coast boundaries and enforcing the free-time Hamiltonian condition give a five-variable shooting problem. This reference omits the torque, pitch and pitch-rate conditions.</p>
+  </details>
+  <details><summary>Independent lower bound on fuel</summary>
+   <p>The check tries a slightly smaller fuel budget and asks whether any admissible thrust history could reach the goal. All variables here are normalized. Let k = F<sub>max</sub>/(m₀g), ε = √(gD)/c<sub>e</sub> and r = ∫ T/F<sub>max</sub> dt. At a fixed total burn equivalent B, the final time is B + C. Each element dr produces velocity w(r) dr with w = 1/(1/k − εr). Its time of application must be in [r, r+C]. Vertical impulse balance limits C to [0, −ln(1−kεB)/ε − B].</p>
+   <p>For any affine vector q(t) with derivative −(1, f), the terminal conditions imply 1 = ∫ w q·n dr − ∫ q<sub>z</sub> dt where n is the body axis. For each r, maximize q·n over the allowed cone. This support function is convex in time, so only r and r+C need to be tested. The code takes q = (a + C/2 − t − hf, h + f(a + C/2 − t)) with fixed a, f and a trial h for each interval in C.</p>
+   <p>On each burn-coordinate cell the check uses the widest cone in that cell, includes zero in the support, then upper-bounds the nonnegative convex support and w separately by their endpoint chords. The product of these linear functions integrates exactly. The resulting bound is convex in C, so endpoint tests and adaptive subdivision cover the entire possible duration range. An upper bound below 1 excludes that budget. Any cheaper solution could expend the difference in a vertical rest-to-rest hop with no horizontal motion, so it too is excluded. This is a numerical check in floating-point arithmetic. The reported gap is relative to the computed fuel.</p>
+  </details>
+  <h3>Reading the plots</h3>
+  <p>Each bang is a full-power burn. The main engine is off during coast. Click a phase to inspect its midpoint or drag across any plot. Solid steps show signed torque. Red dashed lines mark its limits. The optional white dashed traces show body pitch on the thrust plot and pitch rate on the torque plot, both on the right axis. Fit scales the two position axes independently. Choose 1:1 for true slopes. The drone symbol is enlarged and tracks the point beneath it. The CSV includes the thrust and torque switching times, the apex and touchdown. Rows at switches carry the new control values. Both commands drop to zero at touchdown. Use a step plot for thrust and torque.</p>
+  <h3>References and scope</h3>
+  <p>NASA describes a three-legged, six-engine drone with a fully fueled mass of about 250 kg. The other defaults are illustrative. The optimizer combines the engines into one ideal axial thrust source. The example uses 1,200 N, 220 s specific impulse and a 15% propellant fraction. This conceptual study covers one surface hop, separate from the initial descent.</p>
+  <ul>
+   <li><a target="_blank" rel="noopener" href="https://www.nasa.gov/missions/moonfall/nasas-moonfall-lunar-drones-taking-shape-at-jpl/">NASA/JPL, MoonFall design update</a> (2026)</li>
+   <li><a target="_blank" rel="noopener" href="https://journal26.magtechjournal.com/kjkxjs/EN/10.16708/j.cnki.1000-758X.2021.0029">Wang et al., An optimal trajectory design for lunar surface hop</a> (2021)</li>
+   <li><a target="_blank" rel="noopener" href="https://doi.org/10.1016/j.cja.2021.07.024">Real-time trajectory optimization for powered planetary landings based on analytical shooting equations</a> (2022)</li>
+   <li><a target="_blank" rel="noopener" href="https://www.nasa.gov/aeronautics/aeronautics-stem/bga/specific-impulse/" id="ispRef">NASA Glenn, Specific impulse</a></li>
+  </ul>
+ </article>
+</dialog>
+<noscript>This playground needs JavaScript enabled to calculate a trajectory.</noscript>
+<script type="module">
+'use strict';
+import {solveFlight} from './solver.js';
+const G=1.62,G0=9.80665,RAD=180/Math.PI,clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
+const $=id=>document.getElementById(id),put=(id,t)=>$(id).textContent=t,html=(id,t)=>$(id).innerHTML=t;
+const color=['#ffa855','#57d8e7','#bb9bff','#6cdeb0'],phaseNames=['Boost','Coast','Brake','Landed'];
+const baseParams={D:1000,F:1200,M:250,p:15,I:220,Q:20,J:60,mode0:"fixed",mode1:"fixed",pitch0:0,pitch1:0};
+const examples={short:{D:150,F:1600},low:{F:540},tight:{D:3000,p:4}};
+const fields=[
+ ['D','Target distance','m',25,10000,5,2,'Horizontal displacement from liftoff to touchdown'],
+ ['F','Max thrust','N',50,5000,5,1.45,'Maximum combined thrust along body +Z'],
+ ['M','Wet mass','kg',20,1000,1,1.45,'Vehicle mass including all propellant at the start of the hop'],
+ ['p','Propellant fraction','%',0,80,.1,1,'Usable propellant as a percentage of wet mass'],
+ ['I','Specific impulse','s',80,450,1,1,'Vacuum specific impulse, in seconds'],
+ ['Q','Max torque','N·m',0,200,.1,2,'Symmetric pitch torque limit, also available while coasting'],
+ ['J','Pitch inertia','kg·m²',1,500,1,1.8,'Moment of inertia around the pitch axis']
+];
+let P={...baseParams},S,check,graph,profile,moment,elapsed=0,playing=false,lastTick=0,frameID,unitAspect=false;
+const names=['Boost','Coast','Brake'];
+const icon=id=>'<svg class="ico"><use href="#'+id+'"/></svg>';
+const fmt=(x,n=2)=>Number.isFinite(x)?(Math.abs(x)<.5*10**(-n)?0:x).toLocaleString('en-US',{minimumFractionDigits:n,maximumFractionDigits:n}):'—';
+const clean=(x,n=2)=>Number(x.toFixed(n)).toLocaleString('en-US',{maximumFractionDigits:n});
+const seconds=t=>fmt(t,t<.1?3:2)+' s';
+const kg=x=>fmt(x,x<.5?3:2)+' kg';
+function putMetric(id,x,n,unit){html(id,x==null?'—':fmt(x,n)+'<small>'+unit+'</small>')}
+function refreshInputs(){
+  rotationFields();
+  fields.forEach(([id,label,unit,lo,hi,step,power])=>{
+    const v=P[id],pct=Math.pow((v-lo)/(hi-lo),1/power);
+    $('num'+id).value=Number(v.toFixed(5));
+    const r=$('range'+id);r.value=Math.round(10000*pct);r.style.setProperty('--v',(100*pct)+'%');
+    r.setAttribute('aria-valuetext',v+' '+unit);
+  });
+}
+for(const [id,label,unit,lo,hi,step,power,help] of fields){
+  const div=document.createElement('div');div.className='field';
+  div.innerHTML='<div class="hline"><label for="num'+id+'">'+label+'</label><div class="value"><input type="number" inputmode="decimal" step="any" min="'+lo+'" max="'+hi+'" id="num'+id+'" aria-label="'+label+' in '+unit+'"><span>'+unit+'</span></div></div><input type="range" min="0" max="10000" step="1" id="range'+id+'" aria-label="'+label+' slider">';
+  $(id==='Q'||id==='J'?'rotInputs':'controls').append(div);const field=$('num'+id),range=$('range'+id);
+  div.title=help+' ('+lo+'–'+hi+' '+unit+')';
+  function change(v){
+    const old=P[id];P[id]=Number(clamp(v,lo,hi).toFixed(5));refreshInputs();if(P[id]!==old)recompute();
+  }
+  range.addEventListener('input',()=>change(Math.round((lo+(hi-lo)*(Number(range.value)/10000)**power)/step)*step));
+  range.addEventListener('keydown',ev=>{
+    if(!['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','PageDown','PageUp'].includes(ev.key))return;
+    ev.preventDefault();const sign=['ArrowRight','ArrowUp','PageUp'].includes(ev.key)?1:-1;
+    change(P[id]+step*sign*(ev.key.startsWith('Page')?10:1));
+  });
+  field.addEventListener('input',()=>{
+    if(field.value===''||!field.validity.valid)return;
+    const v=Number(field.value),old=P[id];
+    if(v>=lo&&v<=hi&&v!==old){
+      P[id]=v;
+      const v0=Math.pow((v-lo)/(hi-lo),1/power);range.value=Math.round(v0*10000);
+      range.style.setProperty('--v',(100*v0)+'%');range.setAttribute('aria-valuetext',v+' '+unit);recompute();
+    }
+  });
+  field.addEventListener('change',()=>change(field.value===''?P[id]:Number(field.value)));
+  field.addEventListener('blur',()=>{if(field.value===''||!field.validity.valid)refreshInputs()});
+  field.addEventListener('keydown',ev=>{if(ev.key==='Enter'){field.blur()}});
+}
+for(const n of [0,1]){
+  const mode=$('mode'+n),pitch=$('pitch'+n),id='pitch'+n;
+  mode.onchange=()=>{
+    P['mode'+n]=mode.value;
+    if(mode.value==='limit')P[id]=Math.abs(P[id]);
+    refreshInputs();recompute();
+  };
+  pitch.oninput=()=>{
+    if(pitch.value===''||!pitch.validity.valid)return;
+    P[id]=+pitch.value;recompute();
+  };
+  pitch.onchange=pitch.onblur=()=>{
+    const old=P[id];
+    if(pitch.value!=='')P[id]=clamp(Number(pitch.value),mode.value==='limit'?0:-85,85);
+    pitch.value=P[id];
+    if(old!==P[id])recompute();
+  };
+  pitch.onkeydown=ev=>{if(ev.key==='Enter')pitch.blur()};
+}
+$('mobileRot').onclick=()=>{$('toggleInputs').click();$('side').scrollIntoView({block:'start'})};
+function rotationFields(){
+  for(const n of [0,1]){
+    const mode=P['mode'+n],a=$('pitch'+n);
+    $('mode'+n).value=mode;
+    a.min=mode==='limit'?0:-85;a.disabled=mode==='free';
+    a.title=mode==='limit'?'Allowed magnitude from 0° to 85°':'Signed pitch from −85° to +85°';
+    a.value=a.disabled?'':P['pitch'+n];
+    a.placeholder=a.disabled?'Auto':'';
+    if(a.disabled)a.title='The solver selects this endpoint pitch';
+  }
+}
+function explainFailure(){
+  const force=Math.ceil(2.5*P.M*G),title=$('noTitle'),message=$('noText'),fix=$('raise');
+  const tell=(t,m,label,update)=>{
+    title.textContent=t;message.textContent=m;fix.textContent=label;fix.onclick=()=>{Object.assign(P,update);refreshInputs();recompute()};
+  };
+  if(S.issue==='lift')tell('Insufficient thrust for liftoff','The drone weighs '+fmt(P.M*G,2)+' N on the Moon. Even upright at full thrust it cannot lift off with '+clean(P.F)+' N. Increase thrust or reduce wet mass.','Set thrust to '+fmt(force,0)+' N',{F:force});
+  else if(S.issue==='zero')tell('No pitch authority','With zero initial pitch rate and zero torque the drone cannot reverse its horizontal thrust to stop at the target.','Set torque to 20 N·m',{Q:20});
+  else if(S.issue==='pitch0')tell('Takeoff pitch is too steep','At this wet mass and thrust, the lift constraint allows about ±'+fmt(S.launchLimit,2)+'° at liftoff. Reduce the takeoff angle or increase thrust.','Use upright takeoff',{mode0:'fixed',pitch0:0});
+  else if(S.issue==='pitch1')tell('Landing pitch is too steep','Even at dry mass, the lift constraint permits about ±'+fmt(S.landLimit,2)+'° at touchdown. The allowable pitch is smaller if fuel remains.','Use upright landing',{mode1:'fixed',pitch1:0});
+  else if(S.issue==='rotation')tell('No verified pitch schedule','The solver did not find a trajectory meeting these endpoint, lift and torque limits with two burns. This can also be a numerical convergence issue. Try more torque, a lower inertia, or a less restrictive pitch setting.',P.mode0!=='free'||P.mode1!=='free'?'Allow free endpoint pitch':'Reset pitch dynamics',P.mode0!=='free'||P.mode1!=='free'?{mode0:'free',mode1:'free'}:{Q:20,J:60,mode0:'free',mode1:'free'});
+  else tell('No verified trajectory','The reference solution did not converge. Try the default example.','Reset example',baseParams);
+  put('result','No trajectory plotted.');put('testReport',message.textContent);
+}
+function reportSolve(){
+  const gap=fmt(Math.max(0,check.gap*100),check.gap<.001?3:2)+'%';
+  const endpoint='Pitch '+signed(S.start.theta,1)+'° to '+signed(S.end.theta,1)+'°';
+  const diff=S.mp-S.freeMP;
+  html('result',icon(S.ok?'good':'bad')+(S.ok?'Feasible hop':'Fuel limit relaxed')+' · '+endpoint+' · '+(diff<.005?'&lt;0.01 kg':fmt(diff,2)+' kg')+' more fuel than ideal rotation');
+  const txt=d=>d<1e-6?'&lt; 0.000001':fmt(d,6);
+  html('testReport',
+    '<p>'+(S.ok?'The computed hop meets the fuel budget.':'The reference hop exceeds the fuel budget.')+' With the selected rotational limits it uses '+fmt(S.mp,5)+' kg. The free-pointing calculation uses '+fmt(S.freeMP,5)+' kg. The independent lower bound is '+fmt(check.lower,5)+' kg, so the gap to that bound is '+gap+' of the computed burn.</p>'+
+    '<p>'+endpoint+'. Pitch rate starts and finishes at 0°/s. Peak pitch rate is '+fmt(S.peakRate,3)+'°/s. The peak torque magnitude is '+fmt(S.peakTorque,4)+' N·m, with '+seconds(S.satTime)+' at the limit.</p>'+
+    '<p>Position residual '+txt(S.errX)+' m · Speed residual '+txt(S.errV)+' m/s. The ideal instantaneous-burn limit is '+kg(S.ideal)+'. Initial lunar thrust-to-weight ratio '+fmt(S.k,4)+'. Full-thrust mass flow '+fmt(P.F/S.ce,4)+' kg/s.</p>'+
+    '<p>The solver used '+S.N+' torque intervals per burn and '+S.K+' on coast. '+(S.approx?'It retained a feasible candidate when the search stopped. ':'')+'The fuel result is a local numerical estimate with two full burns and one coast. The lower bound allows unrestricted rotation. It need not be attainable with the selected pitch and torque settings.</p>');
+  put('limitValue','±'+clean(P.Q,3)+' N·m');put('peakTorque',fmt(S.peakTorque,S.peakTorque<.1?3:2)+' N·m');
+  put('saturated',seconds(S.satTime));
+}
+function reset(param={}){P={...baseParams,...param};refreshInputs();recompute()}
+$('reset').onclick=()=>reset();
+for(const b of document.querySelectorAll('[data-preset]'))b.onclick=()=>reset(examples[b.dataset.preset]);
+$('flying').src=$('drone').src;
+$('toggleInputs').onclick=()=>{
+  const open=$('side').classList.toggle('expanded');
+  $('toggleInputs').setAttribute('aria-expanded',String(open));$('toggleInputs').querySelector('span').textContent=open?'Hide inputs':'Adjust inputs';
+  if(open)$('mobileSummary').textContent='';else mobileSummary();
+};
+function mobileSummary(){
+  const small=window.innerWidth<500;
+  put('mobileSummary',$('side').classList.contains('expanded')?'':clean(P.D)+' m · '+clean(P.F)+' N'+(small?'':' · '+clean(P.M)+' kg'));
+}
+function recompute(){
+  pause();elapsed=0;S=solveFlight(P);check=S.bound;
+  put('aMax',clean(P.Q/P.J*RAD,3)+'°/s²');
+  mobileSummary();const invalid=Boolean(S.issue);
+  for(const id of ['pathBox','thrustBox','torqueBox'])$(id).hidden=invalid;
+  $('noFlight').hidden=!invalid;$('download').disabled=invalid||!S.ok;
+  $('download').title=invalid||!S.ok?'Adjust the inputs to obtain a feasible trajectory':'Download the time history in SI units';
+  const fits=S.ok;
+  html('twr',fmt(S.k,S.k<1.01&&S.k>.99?4:2)+'<small> ×</small>');
+  $('status').classList.toggle('bad',!fits);
+  html('status',icon(fits?'good':'bad')+(invalid?(S.issue==='lift'?'No liftoff':S.issue==='rotation'?'Unresolved':'Check inputs'):fits?'Feasible':'Low fuel'));
+  put('budget',kg(S.prop));put('dry',kg(S.dry));
+  putMetric('fuelval',S.mp,S.mp<.5?3:2,'kg');putMetric('durval',S.dur,2,'s');
+  putMetric('apexval',S.maxZ,S.maxZ<1?3:1,'m');putMetric('dvval',S.dv,2,'m/s');
+  $('note').hidden=true;$('note').innerHTML='';
+  const pct=invalid?0:Math.min(1,S.spent)*100,part=invalid?0:S.A.a/(S.A.a+S.A.b);
+  $('massB1').style.width=pct*part+'%';$('massB2').style.width=pct*(1-part)+'%';
+  put('balanceLabel',invalid?'Remaining':fits?'Fuel after landing':'Shortfall');
+  put('balance',invalid?'—':kg(Math.abs(S.margin)));
+  $('balance').style.color=invalid?'':fits?'#6cdeb0':'#ffb682';
+  $('gauge').title=invalid?'':S.prop===0?'No usable propellant':fmt(100*S.mp/S.prop,1)+'% of budget required';
+  if(invalid){
+    explainFailure();return;
+  }
+  const notes=[];
+  if(!fits){
+    let fraction=Math.ceil((S.mp/S.M)*10000)/100;
+    let boundFail=check.lower>S.prop;
+    notes.push('<strong>'+(boundFail?'Insufficient fuel.':'Fuel limit exceeded.')+'</strong> The plotted hop needs '+kg(S.mp)+', but only '+kg(S.prop)+' is available. This is a reference path with the fuel limit relaxed. '+(fraction<=80?'<button id="supply">Set fraction to '+fmt(fraction,2)+'%</button>':'Reduce the target distance.'));
+  }
+  if(S.capped.length||S.maxZ<2){
+    notes.push((S.capped.length?'<strong>Lift limit active.</strong> The solver limits pitch for vertical clearance. ':'')+(S.maxZ<2?'Peak altitude is only '+fmt(S.maxZ,3)+' m. The point-mass model ignores leg clearance.':''));
+  }
+  if(notes.length){$('note').hidden=false;html('note',notes.join('<br>'))}
+  if($('supply'))$('supply').onclick=()=>{P.p=Math.ceil((S.mp/S.M)*10000)/100;refreshInputs();recompute()};
+  reportSolve();
+  const edges=[0,S.t1,S.t2,S.dur];
+  html('phases',names.map((name,j)=>{
+    const t=edges[j],u=edges[j+1],used=(u-t)*(j===1?0:P.F)/S.ce;
+    return '<button style="--c:'+color[j]+'" title="Inspect midpoint of '+name.toLowerCase()+'" data-phase="'+j+'"><span class="phaseTitle"><strong>'+name+(j===1?'':' · bang')+'</strong><span>'+seconds(u-t)+'</span></span><span class="phaseSub"><span>'+fmt(t,2)+'–'+seconds(u)+'</span><span>'+(j===1?'0 kg':kg(used))+'</span></span></button>';
+  }).join(''));
+  document.querySelectorAll('[data-phase]').forEach((b,j)=>b.onclick=()=>seek((edges[j]+edges[j+1])/2));
+  $('scrub').style.setProperty('--a',100*S.t1/S.dur+'%');$('scrub').style.setProperty('--b',100*S.t2/S.dur+'%');
+  repaint();
+}
+const line=(x1,y1,x2,y2,a='')=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" '+a+'/>';
+const textAt=(x,y,s,anchor='middle',a='')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" '+a+'>'+s+'</text>';
+const ring=(x,y,r,c,extra='')=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="#101923" stroke="'+c+'" stroke-width="2" '+extra+'/>';
+const poly=(pts,c,width,extras='')=>'<path d="M'+pts.map(([x,y])=>x.toFixed(3)+' '+y.toFixed(3)).join(' L')+'" stroke="'+c+'" stroke-width="'+width+'" fill="none" stroke-linejoin="round" '+extras+'/>';
+const fontColor=c=>'style="fill:'+c+'"';
+function nice(d){if(!(d>0))return 1;const exp=10**Math.floor(Math.log10(d)),r=d/exp;return exp*[1,2,2.5,5,10].find(s=>s+1e-10>=r)}
+function ticks(max,step,end,gap){
+  const items=[0];
+  for(let v=step;v<max-1e-10;v+=step)if(!end||max-v>gap)items.push(v);
+  if(end)items.push(max);return items;
+}
+function renderPath(){
+  const svg=$('pathSVG'),W=$('path').clientWidth,H=$('path').clientHeight,small=W<580;
+  const D=P.D,Z=S.maxZ,bottom=H-54,span=S.highX-S.lowX;
+  const ll=small?58:70,rr=small?25:37,top=small?49:62;
+  let width=W-ll-rr,height=bottom-top,L=ll;
+  if(unitAspect){
+    const sc=Math.min(width/span,height/Z);L+=(width-span*sc)/2;width=span*sc;height=Z*sc;
+  }
+  const X=x=>L+(x-S.lowX)/span*width,Y=z=>bottom-z/Z*height,R=L+width;
+  const padTop=22;
+  const b=S.state(S.t1),c=S.state(S.t2),peak=S.state(S.apex);
+  const x1=X(b.x),x2=X(c.x),xp=X(peak.x),yp=Y(Z);
+  graph={X,Y,L,R,width,height,x1,x2,xp,yp,bottom,W,H};
+  let out='<defs><linearGradient id="under" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#57d8e7" stop-opacity=".105"/><stop offset="1" stop-color="#57d8e7" stop-opacity=".01"/></linearGradient><linearGradient id="ground" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#597085" stop-opacity=".43"/><stop offset="1" stop-color="#31485e" stop-opacity="0"/></linearGradient></defs>';
+  // A restrained star field sits behind the data grid.
+  let seed=44;const rnd=()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296};
+  for(let i=0;i<W*.108;i++){
+    out+='<circle cx="'+(L+width*rnd())+'" cy="'+(padTop+(bottom-padTop)*rnd())+'" r="'+(.35+rnd()*.62)+'" fill="#9fbcd6" opacity="'+(.16+.32*rnd())+'"/>';
+  }
+  const xstep=nice(D/Math.max(2,Math.floor(width/(small?64:90))));
+  const zscale=unitAspect?Math.max(Z,(bottom-padTop)*span/width):Z*(bottom-padTop)/height;
+  const ystep=nice(zscale/Math.max(3,(bottom-padTop)/41));
+  const xmarks=ticks(D,xstep,true,(small?48:58)*span/width);
+  if(X(0)-L>48)xmarks.unshift(S.lowX);
+  if(R-X(D)>48)xmarks.push(S.highX);
+  for(const tick of xmarks){
+    let tx=X(tick);
+    out+=line(tx,padTop,tx,bottom,'class="thin"')+line(tx,bottom,tx,bottom+5,'stroke="#718295"');
+    out+=textAt(tx,bottom+21,clean(tick,2),tick===D&&D%1!==0?'end':'middle');
+  }
+  for(const v of ticks(zscale,ystep,false,0)){
+    if(Y(v)<padTop-1)continue;
+    out+=line(L,Y(v),R,Y(v),'class="thin"')+textAt(L-11,Y(v)+4,clean(v,4),'end');
+  }
+  out+=textAt(0,0,'Altitude Z (m)','middle','class="axis" transform="translate(15 '+((bottom+padTop)/2)+') rotate(-90)"');
+  out+=textAt((L+R)/2,H-9,'Horizontal distance X (m)','middle','class="axis"');
+  let ground='M'+L+' '+bottom+'H'+R;
+  for(let i=0;i<=90;i++)ground+='L'+(R-i*width/90)+' '+(bottom+2+8*rnd());
+  out+='<path d="'+ground+'Z" fill="url(#ground)"/>'+line(L,bottom,R,bottom,'stroke="#60768b"');
+  const edges=[0,S.t1,S.t2,S.dur];
+  const traces=names.map((_,i)=>{
+    const pts=S.samples.filter(v=>v.t>=edges[i]&&v.t<edges[i+1]).map(v=>[X(v.x),Y(v.z)]);
+    const last=S.state(edges[i+1]);pts.push([X(last.x),Y(last.z)]);return pts;
+  });
+  out+='<path d="M'+traces.flat().map(p=>p[0].toFixed(2)+' '+p[1].toFixed(2)).join(' L')+'Z" fill="url(#under)"/>';
+  for(const [v,c] of [[b,color[0]],[peak,color[1]],[S.state(S.t2),color[2]]]){
+    out+=line(X(v.x),Y(v.z),X(v.x),bottom,'stroke="'+c+'" opacity=".47" stroke-dasharray="3 5"');
+  }
+  let labels={};
+  for(let i=0;i<3;i++){
+    let dash=i===1?'stroke-dasharray="8 6"':'stroke-linecap="round"';
+    out+=poly(traces[i],color[i],7,dash+' opacity=".055"')+poly(traces[i],color[i],3.2,dash);
+  }
+  out+=ring(X(0),bottom,4.5,color[0])+ring(X(D),bottom,4.5,color[2]);
+  const crowded=(x2-x1)<(small?144:206);
+  for(const [j,v] of [b,c].entries()){
+    const x=X(v.x),y=Y(v.z),co=color[j?2:0];
+    out+=ring(x,y,4.6,co);
+    let tx=clamp(x+(j?16:-16),L+20,R-20),ty=y-23;
+    if(crowded){tx=j?Math.max(x+38,xp+(small?62:98)):Math.min(x-38,xp-(small?62:98));tx=clamp(tx,L+21,R-21);ty=Math.max(21,y-12)}
+    if(x-L<50||R-x<50){ty=Math.min(ty,bottom-67);tx=j?R-23:L+23}
+    if(Math.abs(tx-x)>18||y-ty>40)out+=line(x,y-3,tx,ty+6,'stroke="'+co+'" opacity=".6" stroke-dasharray="2 3"');
+    if(W>330||!crowded)out+='<g id="switch'+j+'">'+textAt(tx,ty,seconds(v.t),'middle','class="flag" '+fontColor(co))+'</g>';
+    labels['switch'+j]=[tx,ty];
+  }
+  const apexText='Apex '+fmt(Z,Z<1?3:1)+' m';
+  out+=ring(xp,yp,3.6,color[1]);
+  const apexTy=yp-(crowded?32:16);
+  out+='<g id="peakTag">'+textAt(xp,apexTy,apexText,'middle','class="flag" '+fontColor('#a6f3f7'))+'</g>';
+  labels.peakTag=[xp,apexTy];graph.labels=labels;
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.innerHTML=out;
+}
+function renderThrust(){
+  const svg=$('thrustSVG'),W=$('profile').clientWidth,H=$('profile').clientHeight,small=W<580,tilt=$('tilt').checked;
+  const L=small?57:70,R=W-((tilt||$('rateToggle').checked)?(small?53:66):(small?25:37)),top=26,bottom=H-43;
+  const X=t=>L+t/S.dur*(R-L),Y=t=>bottom-t/P.F*(bottom-top);
+  const t1=X(S.t1),t2=X(S.t2),xs=[L,t1,t2,R];
+  profile={L,R,top,bottom,X,Y,W,H};
+  let out='';
+  for(let i=0;i<3;i++){
+    out+='<rect x="'+xs[i]+'" y="'+top+'" width="'+(xs[i+1]-xs[i])+'" height="'+(bottom-top)+'" fill="'+color[i]+'" opacity="'+(i===1?.045:.105)+'"/>';
+  }
+  for(let v of [0,.5,1]){
+    let y=Y(v*P.F);
+    out+=line(L,y,R,y,'class="thin"')+textAt(L-10,y+4,clean(v*P.F,2),'end');
+    if(tilt)out+=textAt(R+9,y+4,(v===0?'−90°':v===1?'+90°':'0°'),'start','style="fill:#d5deec"');
+  }
+  const minGap=small?41:50;
+  for(const t of ticks(S.dur,nice(S.dur/Math.max(3,Math.floor((R-L)/(small?46:78)))),true,S.dur*minGap/(R-L))){
+    out+=line(X(t),top,X(t),bottom+4,'class="thin"')+textAt(X(t),bottom+19,t===S.dur?fmt(t,2):clean(t,2));
+  }
+  out+=textAt(0,0,'Thrust (N)','middle','class="axis" transform="translate(15 '+((bottom+top)/2)+') rotate(-90)"')+textAt((L+R)/2,H-5,'Time (s)','middle','class="axis"');
+  for(let i of [0,1,2]){
+    let y=i===1?bottom:top,c=color[i];
+    out+=line(xs[i],y,xs[i+1],y,'stroke="'+c+'" stroke-width="3"'+(i===1?' stroke-dasharray="7 4"':''));
+    let label=i===1?'Coast':i===0?'Boost':'Brake',w=xs[i+1]-xs[i];
+    if(w>48){
+      const inside=w>(small?100:140)&&i!==1?label+' · bang':label;
+      out+=textAt(.5*(xs[i]+xs[i+1]),tilt?(i===0?bottom-15:top+19):(top+bottom)/2+5,inside,'middle','class="pname" style="fill:'+c+';paint-order:stroke;stroke:#131d28;stroke-width:3px"');
+    }
+  }
+  for(let j of [0,1]){
+    const t=j?S.t2:S.t1,x=X(t),c=color[j?2:0];
+    out+=line(x,top,x,bottom,'stroke="'+c+'" stroke-width="2"')+ring(x,top,3.4,c)+ring(x,bottom,3.4,color[1]);
+    const pad=small?31:36;
+    let location=clamp(x,L+6,R-12);
+    location=j?Math.max(location,(t1+t2)*.5+pad):Math.min(location,(t1+t2)*.5-pad);
+    out+=textAt(location,15,seconds(t),'middle','class="flag" '+fontColor(c));
+  }
+  if(tilt){
+    const points=[];
+    for(const v of S.samples)points.push([X(v.t),bottom-(bottom-top)*(.5+v.theta/180)]);
+    out+=poly(points,'#edf5ff',1.85,'stroke-dasharray="4 4"');
+  }
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.innerHTML=out;
+  $('timecursor').style.height=(bottom-top)+'px';$('timecursor').style.top=top+'px';
+}
+function signed(v,d=2){return (v>=.5*10**-d?'+':'')+fmt(v,d)}
+function renderMoment(){
+  const box=$('torquePlot'),svg=$('momentSVG'),W=box.clientWidth,H=box.clientHeight;
+  const small=W<580,rate=$('rateToggle').checked;
+  const {L,R,X}=profile,top=21,bottom=H-43,ymid=(top+bottom)/2,half=(bottom-top)/2;
+  const Y=v=>ymid-half*v/P.Q;
+  const ends=[0,S.t1,S.t2,S.dur],rateLim=nice(S.peakRate*2)/2;
+  moment={top,bottom,L,R,X,Y};
+  let s='';
+  for(let i=0;i<3;i++){
+    const x=X(ends[i]),w=X(ends[i+1])-x;
+    s+='<rect x="'+x+'" y="'+top+'" width="'+w+'" height="'+(bottom-top)+'" fill="'+color[i]+'" opacity=".057"/>';
+    if(w>52)s+=textAt(x+w/2,13,names[i],'middle','class="flag" '+fontColor(color[i]));
+    if(i>0)s+=line(x,top,x,bottom,'stroke="'+color[i]+'" stroke-opacity=".48" stroke-dasharray="2 4"');
+  }
+  const step=nice(S.dur/Math.max(3,Math.floor((R-L)/(small?46:78))));
+  for(const t of ticks(S.dur,step,true,S.dur*(small?41:50)/(R-L))){
+    s+=line(X(t),top,X(t),bottom+4,'class="thin"')+textAt(X(t),bottom+19,t===S.dur?fmt(t,2):clean(t));
+  }
+  for(const h of [-1,-.5,0,.5,1]){
+    const y=Y(h*P.Q),limit=Math.abs(h)===1;
+    s+=line(L,y,R,y,limit?'stroke="#f99a93" stroke-width="1.4" stroke-dasharray="5 4"':h===0?'stroke="#718399"':'class="thin"');
+    s+=textAt(L-9,y+4,clean(h*P.Q,Math.abs(P.Q)<.1?3:2),'end',limit?fontColor('#ffaca8'):'');
+    if(rate&&(limit||h===0))s+=textAt(R+8,y+4,(h>0?'+':'')+clean(h*rateLim)+'°/s','start',fontColor('#dce7fa'));
+  }
+  s+=textAt(0,0,'Torque (N·m)','middle','class="axis" transform="translate(14 '+ymid+') rotate(-90)"');
+  s+=textAt((L+R)/2,H-5,'Time (s)','middle','class="axis"');
+  let prev;
+  for(const seg of S.control){
+    const a=X(seg.start),b=X(seg.end),y=Y(seg.tau),co=color[seg.ph];
+    s+='<rect x="'+a+'" y="'+Math.min(y,ymid)+'" width="'+Math.max(0,b-a)+'" height="'+Math.abs(y-ymid)+'" fill="'+co+'" opacity=".115"/>';
+    if(prev!==undefined)s+=line(a,prev,a,y,'stroke="'+co+'" stroke-width="1.6"');
+    s+=line(a,y,b,y,'stroke="'+co+'" stroke-width="2.5" stroke-linecap="round"');
+    prev=y;
+  }
+  s+=line(R,prev,R,ymid,'stroke="'+color[2]+'" stroke-width="1.5"');
+  if(rate){
+    const points=S.control.map(v=>[X(v.start),ymid-half*v.omega*RAD/rateLim]);points.push([R,ymid]);
+    s+=poly(points,'#f0f5ff',1.9,'stroke-dasharray="5 4"');
+  }
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.innerHTML=s;
+  const bar=$('momCursor');bar.style.top=top+'px';bar.style.height=bottom-top+'px';
+}
+function updateMoment(v,pt){
+  const bar=$('momCursor');
+  bar.style.transform='translateX('+moment.X(v.t)+'px)';
+  bar.style.setProperty('--col',pt);
+  bar.style.setProperty('--top',(moment.Y(v.tau)-moment.top)+'px');
+  put('rotClock',seconds(v.t));put('tauNow',signed(v.tau,Math.abs(v.tau)<.1?3:2)+' N·m');
+  $('tauNow').style.color=pt;put('thetaNow',signed(v.theta)+'°');
+  put('omegaNow',signed(v.omega)+'°/s');put('accNow',signed(v.alpha)+'°/s²');
+}
+function renderCurrent(){
+  if(!S||S.issue||!graph||!profile)return;
+  const v=S.state(elapsed),F=v.thrust,pt=color[v.ph],x=graph.X(v.x),y=graph.Y(v.z),mark=$('marker');
+  const nudge=clamp((graph.W<580?3:16)+graph.L-x,0,16)-clamp(x-graph.R+5,0,5);
+  mark.style.setProperty('--nudge',nudge+'px');mark.style.setProperty('--pin',Math.atan2(nudge,graph.W<580?31:36)*RAD+'deg');
+  mark.style.transform='translate('+x+'px,'+y+'px)';mark.style.setProperty('--rot',v.theta+'deg');
+  mark.style.setProperty('--col',pt);$('flame').hidden=!F;
+  for(const [id,[lx,ly]] of Object.entries(graph.labels)){
+    const element=$(id);
+    if(element)element.style.opacity=Math.abs(lx-x-nudge)<(id==='peakTag'?80:56)&&ly>y-61&&ly<y+9?0:1;
+  }
+  const cursor=$('timecursor');
+  cursor.style.transform='translateX('+profile.X(elapsed)+'px)';cursor.style.setProperty('--col',pt);
+  cursor.style.setProperty('--top',(F===0?profile.bottom-profile.top:0)+'px');
+  $('scrub').value=100000*elapsed/S.dur;
+  $('scrub').setAttribute('aria-valuetext',seconds(elapsed)+' of '+seconds(S.dur));
+  html('time',fmt(elapsed)+'<span> / '+fmt(S.dur)+'</span> s');
+  put('now',v.ph===3&&!S.ok?'End':phaseNames[v.ph]);$('now').style.color=pt;
+  for(const key of ['x','z','vx','vz']){
+    const n=(key==='z'&&S.maxZ<1)?3:1;
+    put(key,fmt(v[key],n)+(key.startsWith('v')?' m/s':' m'));
+  }
+  updateMoment(v,pt);
+  put('angle',(v.theta>.05?'+':'')+fmt(v.theta,1)+'°');put('force',clean(F)+' N');
+  for(const b of document.querySelectorAll('[data-phase]'))b.setAttribute('aria-pressed',String(Number(b.dataset.phase)===Math.min(v.ph,2)));
+}
+function repaint(){
+  if(!S||S.issue||!$('path').clientWidth)return;
+  mobileSummary();renderPath();renderThrust();renderMoment();renderCurrent();
+}
+function pause(){
+  playing=false;cancelAnimationFrame(frameID);
+  html('torquePlay','<svg><use href="#go"/></svg>');$('torquePlay').setAttribute('aria-label','Play torque history');
+  html('play','<svg><use href="#go"/></svg>');$('play').setAttribute('aria-label','Play hop');
+}
+function seek(t){pause();elapsed=clamp(t,0,S.dur);renderCurrent()}
+function advance(stamp){
+  if(!playing)return;
+  elapsed=Math.min(S.dur,elapsed+Math.max(0,stamp-lastTick)*.001*Number($('speed').value));
+  lastTick=stamp;renderCurrent();
+  if(elapsed>=S.dur)pause();else frameID=requestAnimationFrame(advance);
+}
+$('play').onclick=()=>{
+  if(playing){pause();return}
+  if(elapsed>=S.dur)elapsed=0;
+  html('torquePlay','<svg><use href="#stop"/></svg>');$('torquePlay').setAttribute('aria-label','Pause torque history');
+  playing=true;lastTick=performance.now();html('play','<svg><use href="#stop"/></svg>');
+  $('play').setAttribute('aria-label','Pause hop');frameID=requestAnimationFrame(advance);
+};
+$('torquePlay').onclick=()=>$('play').click();
+$('rewind').onclick=()=>seek(0);
+$('scrub').oninput=()=>seek(S.dur*Number($('scrub').value)/100000);
+$('rateToggle').onchange=$('tilt').onchange=()=>{if(!S.issue){renderThrust();renderMoment();renderCurrent()}};
+for(const btn of ['fit','aspect'])$(btn).onclick=()=>{
+  unitAspect=btn==='aspect';$('fit').setAttribute('aria-pressed',!unitAspect);$('aspect').setAttribute('aria-pressed',unitAspect);repaint();
+};
+for(const target of ['path','profile','torquePlot']){
+  const box=$(target);let captured=null;
+  function plotSeek(ev){
+    const x=ev.clientX-box.getBoundingClientRect().left;
+    if(target!=='path'){seek((x-profile.L)*S.dur/(profile.R-profile.L));return}
+    // A signed takeoff pitch can briefly carry the drone behind x = 0.
+    if(S.lowX<-.00001||S.highX>S.D+.00001){
+      const y=ev.clientY-box.getBoundingClientRect().top;
+      let dist=Infinity,t=0;
+      for(let i=1;i<S.samples.length;i++){
+        const a=S.samples[i-1],b=S.samples[i],xa=graph.X(a.x),ya=graph.Y(a.z),dx=graph.X(b.x)-xa,dy=graph.Y(b.z)-ya;
+        const frac=clamp(((x-xa)*dx+(y-ya)*dy)/Math.max(1e-15,dx*dx+dy*dy),0,1);
+        const d=(x-xa-dx*frac)**2+(y-ya-dy*frac)**2;
+        if(d<dist){dist=d;t=a.t+(b.t-a.t)*frac}
+      }
+      seek(t);return;
+    }
+    let l=0,u=S.dur;
+    if(x<=graph.L+1){seek(0);return}if(x>=graph.R-1){seek(S.dur);return}
+    for(let j=0;j<28;j++){
+      const m=(l+u)/2;
+      if(graph.X(S.state(m).x)<x)l=m;else u=m;
+    }
+    seek((l+u)/2);
+  }
+  box.addEventListener('pointerdown',ev=>{if(ev.button!==0)return;captured=ev.pointerId;box.setPointerCapture(captured);plotSeek(ev)});
+  box.addEventListener('pointermove',ev=>{if(captured===ev.pointerId)plotSeek(ev)});
+  box.addEventListener('lostpointercapture',()=>{captured=null});
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+$('math').onclick=$('checks').onclick=()=>{pause();$('theory').showModal();$('theory').scrollTop=0};
+$('close').onclick=()=>$('theory').close();
+$('theory').onclick=ev=>{if(ev.target===$('theory'))$('theory').close()};
+$('download').onclick=()=>{
+  if(S.issue||!S.ok)return;
+  const samples=['time_s,phase,x_m,z_m,vx_m_s,vz_m_s,body_tilt_deg,body_z_thrust_N,world_Fx_N,world_Fz_N,mass_kg,propellant_used_kg,propellant_left_kg,goal_m,initial_mass_kg,max_thrust_N,isp_s,initial_propellant_pct,lunar_gravity_m_s2,pitch_rate_deg_s,pitch_accel_deg_s2,pitch_torque_Nm,max_torque_Nm,pitch_inertia_kg_m2,takeoff_mode,takeoff_input_deg,landing_mode,landing_input_deg'];
+  const points=[0,S.t1,S.apex,S.t2,S.dur,...S.control.map(v=>v.start)];
+  // Retain enough samples in both burns even for high thrust-to-weight ratios.
+  for(const [a,b] of [[0,S.t1],[S.t1,S.t2],[S.t2,S.dur]])for(let i=1;i<64;i++){const t=a+(b-a)*i/64;if(points.every(u=>Math.abs(t-u)>1e-8))points.push(t)}
+  const n=Math.max(500,Math.ceil(S.dur*15));
+  for(let i=1;i<n;i++){const t=i*S.dur/n;if(points.every(d=>Math.abs(d-t)>1e-8))points.push(t)}
+  for(const t of [...new Set(points)].sort((a,b)=>a-b)){
+    const s=S.state(t);
+    samples.push([t,phaseNames[s.ph],s.x,s.z,s.vx,s.vz,s.theta,s.thrust,s.fx,s.fz,s.m,s.used,S.prop-s.used,P.D,P.M,P.F,P.I,P.p,G,s.omega,s.alpha,s.tau,P.Q,P.J,P.mode0,P.mode0==='free'?'':P.pitch0,P.mode1,P.mode1==='free'?'':P.pitch1].map(x=>typeof x==='string'?x:Number(x.toFixed(10))).join(','));
+  }
+  const url=URL.createObjectURL(new Blob([samples.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'}));
+  const a=document.createElement('a');a.href=url;a.download='MoonFall-'+P.D+'m-pitch.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
+};
+const inputDistance=Number(new URLSearchParams(location.search).get('distance'));
+reset(inputDistance>=25 && inputDistance<=10000 ? {D:inputDistance} : {});
+let resizeID;const reflow=()=>{cancelAnimationFrame(resizeID);resizeID=requestAnimationFrame(repaint)};
+if('ResizeObserver' in window){const obs=new ResizeObserver(reflow);obs.observe($('path'));obs.observe($('profile'));obs.observe($('torquePlot'))}
+else window.addEventListener('resize',reflow);
+</script>
+</body>
+</html>

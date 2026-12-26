@@ -1,0 +1,328 @@
+<?xml version='1.0' encoding='utf-8'?>
+<robot name="moonfall">
+  <link name="base_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <mass value="250" />
+      <inertia ixx="60" iyy="60" izz="72" ixy="0" ixz="0" iyz="0" />
+    </inertial>
+    <collision name="foot_1_contact">
+      <origin xyz="0.74304974 -0.42899999 -0.496" />
+      <geometry>
+        <sphere radius="0.074" />
+      </geometry>
+    </collision>
+    <collision name="foot_2_contact">
+      <origin xyz="0 0.85799998 -0.496" />
+      <geometry>
+        <sphere radius="0.074" />
+      </geometry>
+    </collision>
+    <collision name="foot_3_contact">
+      <origin xyz="-0.74304974 -0.42899999 -0.496" />
+      <geometry>
+        <sphere radius="0.074" />
+      </geometry>
+    </collision>
+    <collision name="core_contact">
+      <origin xyz="0 0 0.015" />
+      <geometry>
+        <sphere radius="0.354" />
+      </geometry>
+    </collision>
+    <collision name="top_contact">
+      <origin xyz="0 0 0.37" />
+      <geometry>
+        <sphere radius="0.18" />
+      </geometry>
+    </collision>
+    <visual name="m01_satin_aluminum">
+      <geometry>
+        <mesh filename="package://moonfall_description/meshes/m01_satin_aluminum.obj" />
+      </geometry>
+      <material name="m01_satin_aluminum">
+        <color rgba="0.70797927 0.74351236 0.78316006 1" />
+      </material>
+    </visual>
+    <visual name="m04_carbon_composite">
+      <geometry>
+        <mesh filename="package://moonfall_description/meshes/m04_carbon_composite.obj" />
+      </geometry>
+      <material name="m04_carbon_composite">
+        <color rgba="0.16655148 0.18761213 0.22672841 1" />
+      </material>
+    </visual>
+    <visual name="m02_polished_nickel">
+      <geometry>
+        <mesh filename="package://moonfall_description/meshes/m02_polished_nickel.obj" />
+      </geometry>
+      <material name="m02_polished_nickel">
+        <color rgba="0.8509431 0.87898723 0.91515357 1" />
+      </material>
+    </visual>
+    <visual name="m03_titanium_tube">
+      <geometry>
+        <mesh filename="package://moonfall_description/meshes/m03_titanium_tube.obj" />
+      </geometry>
+      <material name="m03_titanium_tube">
+        <color rgba="0.52882723 0.55580116 0.59840849 1" />
+      </material>
+    </visual>
+    <visual name="m05_black_anodized_aluminum">
+      <geometry>
+        <mesh filename="package://moonfall_description/meshes/m05_black_anodized_aluminum.obj" />
+      </geometry>
+      <material name="m05_black_anodized_aluminum">
+        <color rgba="0.11492186 0.13195214 0.16306214 1" />
+      </material>
+    </visual>
+    <visual name="m06_harness_sleeving">
+      <geometry>
+        <mesh filename="package://moonfall_description/meshes/m06_harness_sleeving.obj" />
+      </geometry>
+      <material name="m06_harness_sleeving">
+        <color rgba="0.11492186 0.1251166 0.14571094 1" />
+      </material>
+    </visual>
+    <visual name="m08_warm_white_coating">
+      <geometry>
+        <mesh filename="package://moonfall_description/meshes/m08_warm_white_coating.obj" />
+      </geometry>
+      <material name="m08_warm_white_coating">
+        <color rgba="0.83495222 0.83894758 0.81499951 1" />
+      </material>
+    </visual>
+    <visual name="m10_amber_bonding_ribbon">
+      <geometry>
+        <mesh filename="package://moonfall_description/meshes/m10_amber_bonding_ribbon.obj" />
+      </geometry>
+      <material name="m10_amber_bonding_ribbon">
+        <color rgba="0.73560364 0.42212697 0.13195214 1" />
+      </material>
+    </visual>
+    <visual name="m07_ceramic_white">
+      <geometry>
+        <mesh filename="package://moonfall_description/meshes/m07_ceramic_white.obj" />
+      </geometry>
+      <material name="m07_ceramic_white">
+        <color rgba="0.91515357 0.91917952 0.92723578 1" />
+      </material>
+    </visual>
+    <visual name="m15_copper_liner">
+      <geometry>
+        <mesh filename="package://moonfall_description/meshes/m15_copper_liner.obj" />
+      </geometry>
+      <material name="m15_copper_liner">
+        <color rgba="0.70797927 0.40705434 0.25192403 1" />
+      </material>
+    </visual>
+    <visual name="m09_golden_polyimide_film">
+      <geometry>
+        <mesh filename="package://moonfall_description/meshes/m09_golden_polyimide_film.obj" />
+      </geometry>
+      <material name="m09_golden_polyimide_film">
+        <color rgba="0.92723578 0.66867194 0.28097771 1" />
+      </material>
+    </visual>
+    <visual name="m16_heat_shield">
+      <geometry>
+        <mesh filename="package://moonfall_description/meshes/m16_heat_shield.obj" />
+      </geometry>
+      <material name="m16_heat_shield">
+        <color rgba="0.38078974 0.33982376 0.35467534 1" />
+      </material>
+    </visual>
+    <visual name="m17_recess">
+      <geometry>
+        <mesh filename="package://moonfall_description/meshes/m17_recess.obj" />
+      </geometry>
+      <material name="m17_recess">
+        <color rgba="0.064787949 0.071704141 0.091435905 1" />
+      </material>
+    </visual>
+    <visual name="m21_harness_tracer">
+      <geometry>
+        <mesh filename="package://moonfall_description/meshes/m21_harness_tracer.obj" />
+      </geometry>
+      <material name="m21_harness_tracer">
+        <color rgba="0.65691669 0.29926606 0.23390445 1" />
+      </material>
+    </visual>
+    <visual name="m11_light_gold_foil">
+      <geometry>
+        <mesh filename="package://moonfall_description/meshes/m11_light_gold_foil.obj" />
+      </geometry>
+      <material name="m11_light_gold_foil">
+        <color rgba="0.95143947 0.7672804 0.40705434 1" />
+      </material>
+    </visual>
+    <visual name="m12_silver_thermal_blanket">
+      <geometry>
+        <mesh filename="package://moonfall_description/meshes/m12_silver_thermal_blanket.obj" />
+      </geometry>
+      <material name="m12_silver_thermal_blanket">
+        <color rgba="0.68830222 0.71192017 0.7553886 1" />
+      </material>
+    </visual>
+    <visual name="m14_metallized_seam">
+      <geometry>
+        <mesh filename="package://moonfall_description/meshes/m14_metallized_seam.obj" />
+      </geometry>
+      <material name="m14_metallized_seam">
+        <color rgba="0.84294451 0.85494473 0.88701367 1" />
+      </material>
+    </visual>
+    <visual name="m13_smoked_silver_film">
+      <geometry>
+        <mesh filename="package://moonfall_description/meshes/m13_smoked_silver_film.obj" />
+      </geometry>
+      <material name="m13_smoked_silver_film">
+        <color rgba="0.50962978 0.53267377 0.59840849 1" />
+      </material>
+    </visual>
+    <visual name="m23_photovoltaic_contact">
+      <geometry>
+        <mesh filename="package://moonfall_description/meshes/m23_photovoltaic_contact.obj" />
+      </geometry>
+      <material name="m23_photovoltaic_contact">
+        <color rgba="0.63736367 0.6647516 0.75935081 1" />
+      </material>
+    </visual>
+    <visual name="m24_silver_grid">
+      <geometry>
+        <mesh filename="package://moonfall_description/meshes/m24_silver_grid.obj" />
+      </geometry>
+      <material name="m24_silver_grid">
+        <color rgba="0.38453284 0.42968024 0.57513558 1" />
+      </material>
+    </visual>
+    <visual name="m25_triple_junction_08">
+      <geometry>
+        <mesh filename="package://moonfall_description/meshes/m25_triple_junction_08.obj" />
+      </geometry>
+      <material name="m25_triple_junction_08">
+        <color rgba="0.11153998 0.28097771 0.44861154 1" />
+      </material>
+    </visual>
+    <visual name="m25_triple_junction_07">
+      <geometry>
+        <mesh filename="package://moonfall_description/meshes/m25_triple_junction_07.obj" />
+      </geometry>
+      <material name="m25_triple_junction_07">
+        <color rgba="0.11831206 0.24109888 0.42212697 1" />
+      </material>
+    </visual>
+    <visual name="m25_triple_junction_10">
+      <geometry>
+        <mesh filename="package://moonfall_description/meshes/m25_triple_junction_10.obj" />
+      </geometry>
+      <material name="m25_triple_junction_10">
+        <color rgba="0.13538111 0.23390445 0.44103086 1" />
+      </material>
+    </visual>
+    <visual name="m25_triple_junction_09">
+      <geometry>
+        <mesh filename="package://moonfall_description/meshes/m25_triple_junction_09.obj" />
+      </geometry>
+      <material name="m25_triple_junction_09">
+        <color rgba="0.14571094 0.27733171 0.49049241 1" />
+      </material>
+    </visual>
+    <visual name="m20_electrical_braid">
+      <geometry>
+        <mesh filename="package://moonfall_description/meshes/m20_electrical_braid.obj" />
+      </geometry>
+      <material name="m20_electrical_braid">
+        <color rgba="0.87096689 0.50196752 0.14226066 1" />
+      </material>
+    </visual>
+    <visual name="m22_array_backplane">
+      <geometry>
+        <mesh filename="package://moonfall_description/meshes/m22_array_backplane.obj" />
+      </geometry>
+      <material name="m22_array_backplane">
+        <color rgba="0.09476306 0.12171037 0.20887204 1" />
+      </material>
+    </visual>
+    <visual name="m18_sapphire_optics">
+      <geometry>
+        <mesh filename="package://moonfall_description/meshes/m18_sapphire_optics.obj" />
+      </geometry>
+      <material name="m18_sapphire_optics">
+        <color rgba="0.084812096 0.21599991 0.31764807 1" />
+      </material>
+    </visual>
+  </link>
+  <link name="foot_1" />
+  <joint name="foot_1_mount" type="fixed">
+    <parent link="base_link" />
+    <child link="foot_1" />
+    <origin xyz="0.74304974 -0.42899999 -0.57" rpy="0 0 0" />
+  </joint>
+  <link name="foot_2" />
+  <joint name="foot_2_mount" type="fixed">
+    <parent link="base_link" />
+    <child link="foot_2" />
+    <origin xyz="0 0.85799998 -0.57" rpy="0 0 0" />
+  </joint>
+  <link name="foot_3" />
+  <joint name="foot_3_mount" type="fixed">
+    <parent link="base_link" />
+    <child link="foot_3" />
+    <origin xyz="-0.74304974 -0.42899999 -0.57" rpy="0 0 0" />
+  </joint>
+  <link name="nozzle_1" />
+  <joint name="nozzle_1_mount" type="fixed">
+    <parent link="base_link" />
+    <child link="nozzle_1" />
+    <origin xyz="0.57327047 -0.33115874 -0.33202221" rpy="0 0 0" />
+  </joint>
+  <link name="nozzle_2" />
+  <joint name="nozzle_2_mount" type="fixed">
+    <parent link="base_link" />
+    <child link="nozzle_2" />
+    <origin xyz="0.39796531 0.22994624 -0.39641126" rpy="0 0 0" />
+  </joint>
+  <link name="nozzle_3" />
+  <joint name="nozzle_3_mount" type="fixed">
+    <parent link="base_link" />
+    <child link="nozzle_3" />
+    <origin xyz="0 0.66192049 -0.33202767" rpy="0 0 0" />
+  </joint>
+  <link name="nozzle_4" />
+  <joint name="nozzle_4_mount" type="fixed">
+    <parent link="base_link" />
+    <child link="nozzle_4" />
+    <origin xyz="-0.39796531 0.22994624 -0.39641126" rpy="0 0 0" />
+  </joint>
+  <link name="nozzle_5" />
+  <joint name="nozzle_5_mount" type="fixed">
+    <parent link="base_link" />
+    <child link="nozzle_5" />
+    <origin xyz="-0.57327047 -0.33115874 -0.33202221" rpy="0 0 0" />
+  </joint>
+  <link name="nozzle_6" />
+  <joint name="nozzle_6_mount" type="fixed">
+    <parent link="base_link" />
+    <child link="nozzle_6" />
+    <origin xyz="0 -0.45949548 -0.39641672" rpy="0 0 0" />
+  </joint>
+  <link name="imu" />
+  <joint name="imu_mount" type="fixed">
+    <parent link="base_link" />
+    <child link="imu" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+  </joint>
+  <link name="nadir" />
+  <joint name="nadir_mount" type="fixed">
+    <parent link="base_link" />
+    <child link="nadir" />
+    <origin xyz="0 0 -0.34" rpy="0 0 0" />
+  </joint>
+  <link name="thrust" />
+  <joint name="thrust_mount" type="fixed">
+    <parent link="base_link" />
+    <child link="thrust" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+  </joint>
+</robot>
