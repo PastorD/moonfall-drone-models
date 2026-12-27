@@ -17,7 +17,10 @@ export function instruments(surface,sim,select) {
   const map=$('map'),profile=$('profile'),ctx=map.getContext('2d'),graph=profile.getContext('2d');
   const W=map.width,H=map.height,base=document.createElement('canvas'),b=base.getContext('2d');
   base.width=W/2;base.height=H/2;
-  let scale,lastPlan,path=[],route;
+  let scale,lastPlan,path=[],route,targets=[],active=0,invalid=-1,completed=[],preview;
+  function setRoute(points,index,badIndex,logs,leg){
+    targets=points;active=index;invalid=badIndex;completed=logs;preview=leg;
+  }
   const origin=[W/2,H/2];
   const xy=(x,y)=>[origin[0]+x*scale,origin[1]-y*scale];
   function rebuild(){
@@ -41,13 +44,13 @@ export function instruments(surface,sim,select) {
   function planData(p) {
     lastPlan=p;
     if(!p)return;
-    const points=Array.from({length:200},(_,i)=>{const a=p.D*i/199;return [a,surface.height(a*p.u,a*p.v)]});
+    const points=Array.from({length:200},(_,i)=>{const a=p.D*i/199;return [a,surface.height(p.x0+a*p.u,p.y0+a*p.v)-p.z0]});
     const low=Math.min(0,...points.map(a=>a[1])),high=p.maxZ;
     const P=(d,z)=>[10+660*d/p.D,131-100*(z-low)/(high-low)];
     path=points.map(a=>P(...a));route=P;
   }
   function paint(s) {
-    const p=s.plan;
+    const p=s.stage==='ready'?preview:s.plan;
     if(p!==lastPlan)planData(p);
     ctx.drawImage(base,0,0,W,H);
     ctx.strokeStyle='#e7f2ff24';ctx.lineWidth=1.2;
@@ -56,16 +59,27 @@ export function instruments(surface,sim,select) {
       stroke(ctx,[[W/2+a,0],[W/2+a,H]],'#e7f2ff28',1.2);
       stroke(ctx,[[0,H/2+a],[W,H/2+a]],'#e7f2ff28',1.2);
     }
-    if(p){
-      const end=xy(p.east,p.north);
-      stroke(ctx,[origin,end],'#ffb468',4,[10,6]);
-      ctx.lineWidth=4;dot(ctx,...end,14,'#ffc180',true);dot(ctx,...end,4,'#ffc180');
-      ctx.fillStyle='#fff5e3';ctx.font='bold 22px Grotesk, sans-serif';
-      ctx.textAlign=end[0]>W*.75?'right':'left';ctx.fillText('Target',end[0]+(end[0]>W*.75?-21:21),end[1]>40?end[1]-9:end[1]+24);
+    const markers=targets.map(([x,y])=>xy(x,y));
+    const ink=i=>i===invalid?'#ff8b76':i===active?'#ffb468':completed[i]?'#72eade':'#e2edf8';
+    markers.forEach((end,i)=>{
+      const start=i?markers[i-1]:origin;
+      stroke(ctx,[start,end],'#05091799',7);
+      stroke(ctx,[start,end],ink(i),i===active?4:3,[10,6]);
+    });
+    for(const log of completed)stroke(ctx,log.history.map(a=>xy(a[1],a[2])),'#6bf1ed',3.3);
+    if(s.stage!=='done')stroke(ctx,sim.history.map(a=>xy(a[1],a[2])),'#6bf1ed',3.3);
+    dot(ctx,...origin,9,'#eaeef0');dot(ctx,...origin,5,'#34414e');
+    ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 22px Grotesk, sans-serif';
+    for(const i of [...markers.keys()].sort((a,b)=>(a===active)-(b===active))){
+      const [x,y]=markers[i],r=i===active?19:16;
+      dot(ctx,x,y,r+3,'#0e161fea');dot(ctx,x,y,r,ink(i));
+      ctx.fillStyle='#111b26';ctx.fillText(String(i+1),x,y+1);
     }
-    stroke(ctx,sim.history.map(a=>xy(a[1],a[2])),'#6bf1ed',3.3);
-    dot(ctx,...origin,8,'#eaeef0');dot(ctx,...origin,4,'#34414e');
-    dot(ctx,...xy(s.x,s.y),7,'#60fff1');
+    ctx.restore();
+    const [shipX,shipY]=xy(s.x,s.y);
+    if(markers.some(([x,y])=>Math.hypot(x-shipX,y-shipY)<20)){
+      ctx.lineWidth=4;dot(ctx,shipX,shipY,25,'#60fff1',true);
+    }else dot(ctx,shipX,shipY,7,'#60fff1');
     ctx.fillStyle='white';ctx.textAlign='left';ctx.font='bold 20px Plex,monospace';
     ctx.fillText('N',26,37);stroke(ctx,[[25,63],[32,46],[39,63]],'#fff',3);
     const bar=Number($('zoom').value)===4096?1000:Math.round(Number($('zoom').value)/4);
@@ -83,9 +97,11 @@ export function instruments(surface,sim,select) {
         const a=p.state(xs[i]+j/64*(xs[i+1]-xs[i]));return route(a.x,a.z);
       }),phase[i],4,i===1?[10,6]:[]);
     }
-    const profileXY=a=>route(a[1]*p.u+a[2]*p.v,a[3]);
-    stroke(graph,sim.history.map(profileXY),'#fff',2);
-    dot(graph,...route(s.x*p.u+s.y*p.v,s.z-.57),6,'#fff');
+    if(s.stage!=='ready'){
+      const profileXY=a=>route((a[1]-p.x0)*p.u+(a[2]-p.y0)*p.v,a[3]-p.z0);
+      stroke(graph,sim.history.map(profileXY),'#fff',2);
+      dot(graph,...profileXY([0,s.x,s.y,s.z-.57]),6,'#fff');
+    }
     graph.font='21px Plex,monospace';graph.fillStyle='#adbed1';
     graph.fillText('Peak '+p.maxZ.toFixed(1)+' m',12,24);
     graph.textAlign='right';graph.fillText('ΔZ '+p.dz.toFixed(1)+' m',668,24);graph.textAlign='left';
@@ -98,24 +114,31 @@ export function instruments(surface,sim,select) {
   $('zoom').onchange=()=>{rebuild();paint(sim.state())};
   rebuild();
   function fit(e,n){
-    const need=Math.max(Math.abs(e),Math.abs(n)*W/H);
+    const need=Math.max(Math.abs(e),Math.abs(n)*W/H)*1.14;
     if(need<=Number($('zoom').value)||$('zoom').value==='4096')return;
     $('zoom').value=String(need<=250?250:need<=1000?1000:4096);
     rebuild();
   }
-  return {paint,fit};
+  return {paint,fit,setRoute};
 }
-export function trace(ctx,project,s,history,point,distance) {
+export function trace(ctx,project,s,history,point,distance,legs=[]) {
   const p=s.plan;
   if(!p)return;
   const world=(x,y,z)=>{
     if(distance<18 && Math.hypot(x-s.x,y-s.y,z+.57-s.z)<1.02)return [0,0,false];
     return project(point.set(x,y,z+.57));
   };
+  if(legs.length>1){
+    for(const leg of legs){
+      if(leg===p)continue;
+      const arc=leg.samples.map(o=>world(leg.x0+o.x*leg.u,leg.y0+o.x*leg.v,leg.z0+o.z));
+      stroke(ctx,arc,'#10151b99',3.4);stroke(ctx,arc,'#d7eaffbb',1.7,[5,4]);
+    }
+  }
   for(let i=0;i<3;i++){
     const list=p.samples.filter(o=>o.ph===i);
     list.push(p.state([p.t1,p.t2,p.dur][i]));
-    const points=list.map(a=>world(a.x*p.u,a.x*p.v,a.z));
+    const points=list.map(a=>world(p.x0+a.x*p.u,p.y0+a.x*p.v,p.z0+a.z));
     stroke(ctx,points,'#0007',4);stroke(ctx,points,phase[i],2.2,i===1?[6,5]:[]);
   }
   stroke(ctx,history.map(a=>world(a[1],a[2],a[3])),'#fff8',1.8);
@@ -126,7 +149,7 @@ export function trace(ctx,project,s,history,point,distance) {
       dot(ctx,a,b,3,'#60fff1');
     }
   }
-  const [x,y,visible]=world(p.east,p.north,p.dz);
+  const [x,y,visible]=world(p.east,p.north,p.z0+p.dz);
   if(visible && s.stage!=='done' && Math.hypot(s.x-p.east,s.y-p.north)>2) {
     ctx.lineWidth=1.8;dot(ctx,x,y,10,'#ffb073',true);dot(ctx,x,y,3,'#ffb073');
     ctx.font='12px Plex, monospace';ctx.fillStyle='#16202bdd';ctx.fillRect(x-35,y-33,70,19);

@@ -1,8 +1,9 @@
+import {localDEM} from './polar.js';
 // The same gridded terrain function is used by the map, the planner,
 // the WebGL mesh worker, the CPU display and the rolling MuJoCo hfield.
 const fade = u => u<=0 ? 0 : u>=1 ? 1 : u*u*(3-2*u);
 const mix = (x,y,t) => x + (y-x)*t;
-function random(i,j,seed) {
+function hash(i,j,seed) {
   let a = Math.imul(i,374761393) ^ Math.imul(j,668265263) ^ Math.imul(seed,1274126177);
   a = Math.imul(a^(a>>>13),1274126177);
   return ((a ^ (a>>>16))>>>0)/4294967296;
@@ -19,19 +20,22 @@ function crater(x,y,cx,cy,r,wear) {
   return r*(1-wear*.66)*(-.30*Math.max(0,1-d2)**2+.06*Math.exp(-(((d-1)/(.19+.23*wear))**2)))*(1-fade((d-1.6)/.4));
 }
 
-function rock(i,j,b) {
-  if(random(i,j,b+23)>.35) return null;
-  const x=b*(i+.22+.56*random(i,j,b+1)), y=b*(j+.22+.56*random(i,j,b+2));
-  const r=b*(.061+.11*random(i,j,b+5)**2)/Math.sqrt(b**.5);
-  if(Math.hypot(x,y)<3+r) return null;
-  return {x,y,r,a:random(i,j,b+3)*Math.PI*2,seed:(i*17+j*31)&3};
-}
-
 export function makeSurface(site) {
-  const layers=site.grids.map(g=>({pitch:g.pitch,data:g.cm.flat()})).reverse();
+  const regional=site.crop?localDEM(site):null;
+  const seed=site.seed||0;
+  const random=(i,j,s)=>hash(i,j,s^seed);
+  const layers=(site.grids||[]).map(g=>({pitch:g.pitch,data:g.cm.flat()})).reverse();
+  function rock(i,j,b) {
+    if(random(i,j,b+23)>.35) return null;
+    const x=b*(i+.22+.56*random(i,j,b+1)), y=b*(j+.22+.56*random(i,j,b+2));
+    const r=b*(.061+.11*random(i,j,b+5)**2)/Math.sqrt(b**.5);
+    if(Math.hypot(x,y)<3+r) return null;
+    return {x,y,r,a:random(i,j,b+3)*Math.PI*2,seed:(i*17+j*31)&3};
+  }
+
   // Continue the outer LOLA samples into a procedural backdrop. The old
   // fade to elevation zero made a 1 km wall and a perfectly level skyline.
-  const extent=16*layers[0].pitch;
+  const extent=16*(layers[0]?.pitch||0);
   function highlands(x,y) {
     const radius=Math.hypot(x,y);
     const a=.87*x+.49*y,b=.87*y-.49*x;
@@ -44,6 +48,10 @@ export function makeSurface(site) {
   }
   function dem(x,y) {
     const radius=Math.max(Math.abs(x),Math.abs(y));
+    if(regional&&(!extent||radius>=1920)){
+      // Lower only the distant edge of the render mesh beyond the flight disc.
+      return regional(x,y)-.00012*Math.max(0,radius-12000)**2;
+    }
     let z=0;
     for(const {pitch,data} of layers) {
       const t=16-radius/pitch, outer=pitch===layers[0].pitch;
@@ -53,6 +61,7 @@ export function makeSurface(site) {
       const h=mix(mix(data[k],data[k+1],a-i),mix(data[k+33],data[k+34],a-i),b-j)*.01;
       z=outer?h:mix(z,h,fade(t));
     }
+    if(regional)return radius<=1000?z:mix(z,regional(x,y),fade((radius-1000)/920));
     if(radius<=extent)return z;
     // The overlap varies with bearing, hiding the square survey footprint.
     const blend=fade((radius-extent)/(3270+1100*noise(x,y,2020)));
@@ -72,7 +81,7 @@ export function makeSurface(site) {
     if(step<=4) z+=.136*noise(x,y,3);
     if(step<=1) z+=.056*noise(x,y,1);
     if(step<=.5) z+=.014*noise(x,y,.4);
-    if(rr<1024) for(const [a,b,r,w] of special) z+=crater(x,y,a,b,r,w);
+    if(!seed&&rr<1024) for(const [a,b,r,w] of special) z+=crater(x,y,a,b,r,w);
     for(const b of craterBands) {
       if(b<step*4) continue;
       const i=Math.floor(x/b), j=Math.floor(y/b);

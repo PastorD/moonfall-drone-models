@@ -81,3 +81,5 @@ try {
   assert(missed.why==='No liftoff' && !missed.success && missed.miss===null);
   console.log('Terrain, solar angle, optimizer, takeover, manual control and unplanned flight tests passed.');
 } finally {sim.destroy()}
+
+if(process.argv.includes('--extended'))await import('./test_mission.mjs');

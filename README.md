@@ -1,10 +1,22 @@
 # MoonFall drone models
 
-Explore a three-legged MoonFall lunar drone, plan a hop over Mons Mouton and try to match the optimized flight by hand. This is an independent simulation based on the [NASA/JPL-Caltech MoonFall imagery](https://www.nasa.gov/gallery/moonfall-drones/) and the December configuration.
+Explore a three-legged MoonFall lunar drone, plan a series of hops around the lunar south pole and try to match the optimized flight by hand. This is an independent simulation based on the [NASA/JPL-Caltech MoonFall imagery](https://www.nasa.gov/gallery/moonfall-drones/) and the December configuration.
 
 [Model explorer](https://pastord.github.io/moonfall-drone-models/) · [MuJoCo flight](https://pastord.github.io/moonfall-drone-models/?view=mujoco) · [Lunar hop optimizer](https://pastord.github.io/moonfall-drone-models/?view=optimizer)
 
 ![MoonFall three-legged lunar drone](previews/moonfall.png)
+
+## Plan a south pole mission
+
+[Choose a launch site](https://pastord.github.io/moonfall-drone-models/?view=mujoco&atlas=1) · [Try a three-hop return flight at Connecting Ridge](https://pastord.github.io/moonfall-drone-models/?view=mujoco&lat=-89.4632&lon=-137.49&route=150,60~-80,85~0,0&camera=route)
+
+1. Open **Site map** in MuJoCo. Tap the shaded relief, choose a landmark, or enter latitude in degrees south and longitude in degrees east (negative west). Zoom around the marker to refine its position. The overview has 0° longitude at the top. At 16× and above it displays the local 80 m grid. **Set launch site** loads the new terrain and checks the same waypoint offsets again.
+2. Tap the local map to move the highlighted target. Press **+ Add hop**, then tap to place the next target. **Return home** appends the launch pad. The local map is north up and all east and north inputs are in metres from the original pad. Each hop spans 25–4,096 m and all stops must lie within 4,096 m of the pad. A route can have up to 12 hops.
+3. Select a numbered row to inspect or edit that hop. Use **×** to remove a stop. If the terrain check fails, **Find nearby target** searches for an alternative within about 33 m. The optimizer checks the route in the chosen order, marks the first infeasible leg and blocks automatic launch until it passes.
+4. Review the total airborne time, range, planned fuel and reserve. **Route** shows all arcs, with the selected hop in colour. **Copy link** saves the launch coordinates, ordered targets and touchdown speed in a URL. Press **Fly** to start. An unsuccessful landing, a failed replan or a manual takeover ends the sequence at that stop.
+5. The report lists each result, landing error and fuel burn, followed by totals and last-hop telemetry. **Export CSV** includes mission and per-hop time, position in the original site frame, controls, reference, remaining fuel and launch coordinates.
+
+Each hop is optimized separately. The initial budget subtracts predicted propellant after each leg, keeping dry mass fixed at 212.5 kg. After 2.4 s of settling at a successful stop, the simulator replans the remaining legs from the measured horizontal position and unburned propellant. It assumes ideal strut leveling at rest, upright with 2 cm of clearance over the highest foot on unprepared ground. This short preparation costs no modeled propellant or time. Only **Reset** starts a fresh mission with a full tank.
 
 ## Fly a hop
 
@@ -68,7 +80,11 @@ The objective is minimum propellant over two full-thrust burns and a free-durati
 
 ## Lunar surface
 
-The terrain and sunlight adapt the [PROMISE explorer at 181ec50](https://github.com/PastorD/promise-rover-models/tree/181ec50ed5e2011c8b79cd304f948502c4434f7c). The origin is at 85.42088° S, 31.6218° E on Mons Mouton. The terrain blends sampled NASA GSFC LOLA grids at 5, 20, 80 and 320 m spacing. Sub-grid craters, rocks and roughness are procedural. The launch pad is level. At the outer survey boundary the last measured elevations blend into procedural ridges. Those distant ridges provide a visual horizon outside the flight area.
+The terrain and sunlight adapt the [PROMISE explorer at 181ec50](https://github.com/PastorD/promise-rover-models/tree/181ec50ed5e2011c8b79cd304f948502c4434f7c). The site map uses the [NASA LRO LOLA polar elevation product](https://pds-geosciences.wustl.edu/lro/lro-l-lola-3-rdr-v1/lrolol_1xxx/data/lola_gdr/polar/img/ldem_80s_80m.lbl), LDEM_80S_80M V2.0. Its 7,600 × 7,600 samples are spaced 80 m apart at the pole. Heights are relative to a 1,737,400 m lunar radius. Launch sites span 80.2°–90° S to keep the flight area inside the grid. The home site at 85.42088° S, 31.6218° E on Mons Mouton also uses the adjusted NASA GSFC Site 20 grids at 5, 20, 80 and 320 m spacing, blending into regional elevations over 1–1.92 km.
+
+The site map starts with a 640 m overview. The simulator loads the surrounding full-resolution tiles, projects local east and north through the tangent plane into the south polar stereographic grid, and interpolates elevations relative to launch. The landing map, terrain mesh, flight clearance checks and MuJoCo contacts use the same local surface. The launch pad is leveled within 2 m. The renderer lowers the distant mesh edge beyond 12 km. The textured regolith, small impact craters, rocks and surface roughness are repeatable simulation details. Do not interpret them as surveyed hazards or use the simulator to select real landing sites.
+
+To regenerate the terrain tiles, download [the PDS grid](https://pds-geosciences.wustl.edu/lro/lro-l-lola-3-rdr-v1/lrolol_1xxx/data/lola_gdr/polar/img/ldem_80s_80m.img) and run `python web/pack_polar.py /path/to/ldem_80s_80m.img` with Python 3.11+ and NumPy. The script checks the source hash. The compressed tiles are included in Git and require no external data service at runtime.
 
 The WebGL renderer streams quadtree tiles across a 32.768 km square. Near the vehicle the smallest patches are 2 m wide with 12.5 cm spacing. A worker generates children before retiring a parent. Shared edges match in height and surface normal, including while tiles at different resolutions are loading. Overlapping shadow maps cover the foreground and nearby slopes. Fine regolith, crater and rim textures add shading detail without changing the heightfield. Four rock size bands use different visibility radii. Terrain and rocks regenerate from world coordinates so revisiting a site gives the same geometry. Near the ground a moving 12 m MuJoCo heightfield samples the same surface at 12.5 cm intervals. Collision uses smooth rock envelopes and five spherical vehicle proxies.
 
@@ -114,7 +130,7 @@ node web/test_flight.mjs --extended
 python scripts/preview.py
 ```
 
-Run `python scripts/export.py` to regenerate the OBJ groups, URDF, USD body, MJCF and web frame data from the full GLB. The web build creates `.build-pages/` with all dependencies, model archives and the README. The terrain test checks mixed-resolution seams, survey boundaries and both onboard camera orientations. The extended flight test exercises 90 target requests, terrain regeneration, the optimizer, manual flight and automatic-to-manual handoff.
+Run `python scripts/export.py` to regenerate the OBJ groups, URDF, USD body, MJCF and web frame data from the full GLB. The web build creates `.build-pages/` with all dependencies, model archives and the README. The terrain test checks mixed-resolution seams, survey boundaries and both onboard camera orientations. The extended flight test exercises 90 target requests, terrain regeneration, the optimizer, manual flight and automatic-to-manual handoff. It also runs `web/test_mission.mjs`, which verifies the decoded tiles against the PDS source hash and flies three round trips with nine landings across three sites.
 
 The GitHub Actions workflow in `.github/workflows/pages.yml` builds and tests pull requests. A push to `main` deploys the tested site to GitHub Pages when **Settings → Pages → Source** is set to **GitHub Actions**. The optional initial publishing script `bash scripts/publish.sh` uses an authenticated GitHub CLI to create the public PastorD repository, push an initial main branch and enable the Pages workflow. It stops if the remote already has different work.
 

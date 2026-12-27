@@ -1,3 +1,4 @@
+import {dryMass} from './plan.js';
 // MuJoCo alone advances the free joint. Positions in this module are ENU.
 // The world offset moves the finite contact mesh, never the physical state.
 const G=1.62, exhaust=9.80665*220, clamp=(x,lo,hi)=>Math.max(lo,Math.min(x,hi));
@@ -6,7 +7,8 @@ const norm=v=>Math.hypot(...v);
 
 export function createFlight(mj,xml,surface,vehicle) {
   const model=mj.MjModel.from_xml_string(xml),data=new mj.MjData(model),cache=new mj.MjData(model);
-  const dt=model.opt.timestep, mass=vehicle.mass, dry=mass*.85;
+  const dt=model.opt.timestep, dry=dryMass(vehicle);
+  let mass;
   const limit=model.actuator_ctrlrange[1], torque=model.actuator_ctrlrange[3];
   const off=[0,0,0], q=data.qpos, v=data.qvel;
   let plan,mode,stage,used,history,handover,refError,samples,peak,airborne,touch,summary,t=0;
@@ -22,8 +24,13 @@ export function createFlight(mj,xml,surface,vehicle) {
     }
   }
   function reset(next=null) {
+    // Idealized strut leveling between settled hops. Preserve horizontal
+    // position and mass, initialize upright at the highest foot contact.
+    mass=next?.M??vehicle.mass;
     mj.mj_resetData(model,data);model.body_mass[1]=mass;mj.mj_setConst(model,cache);
-    off.fill(0);patch(0,0);mj.mj_forward(model,data);
+    off.fill(0);
+    if(next){q[0]=next.x0;q[1]=next.y0;q[2]=next.z0+vehicle.com}
+    patch(q[0],q[1]);mj.mj_forward(model,data);
     t=0;plan=next;stage='ready';mode='auto';used=0;throttle=0;
     history=[];refError=samples=peak=0;summary=touch=handover=null;
     airborne=firstMove=wasBurning=false;
@@ -48,7 +55,7 @@ export function createFlight(mj,xml,surface,vehicle) {
   }
   function record(){
     const s=state(),p=plan&&plan.state(t);
-    if(p){refError+=(s.x-p.x*plan.u)**2+(s.y-p.x*plan.v)**2+(s.z-vehicle.com-p.z)**2;samples++}
+    if(p){refError+=(s.x-plan.x0-p.x*plan.u)**2+(s.y-plan.y0-p.x*plan.v)**2+(s.z-vehicle.com-plan.z0-p.z)**2;samples++}
     history.push([t,s.x,s.y,s.z-vehicle.com,s.vx,s.vy,s.vz,used,throttle,...command,mode,p?.x,p?.z]);
   }
   function complete(why) {
@@ -57,7 +64,7 @@ export function createFlight(mj,xml,surface,vehicle) {
     const settled=norm([s.vx,s.vy,s.vz])<.16&&norm(v.slice(3,6))<.32;
     const soft=!!touch && Math.abs(impact.vz)<1 && Math.hypot(impact.vx,impact.vy)<.65 &&
       impact.tilt<15 && s.tilt<24 && settled;
-    const success=soft && (miss===null||miss<=2);
+    const success=!why && soft && (miss===null||miss<=2);
     summary={why:why||(!soft?'Hard landing':!success?'Off target':'Soft landing'),success,settled,soft,miss,
       used,reference:plan?.mp,delta:plan?used-plan.mp:null,percent:plan?100*(used/plan.mp-1):null,
       time:impact.t,rmse:plan?Math.sqrt(refError/Math.max(1,samples)):null,
@@ -82,14 +89,14 @@ export function createFlight(mj,xml,surface,vehicle) {
     // Exact overlap with the two bang intervals, including substep switches.
     const burn=(clamp(p.t1-t,0,dt)+clamp(Math.min(t+dt,p.dur)-Math.max(t,p.t2),0,dt))/dt;
     const ff=vehicle.inertia[1]*(r1.omega-r.omega)*rad/dt;
-    const along=s.x*p.u+s.y*p.v, speed=s.vx*p.u+s.vy*p.v;
+    const along=(s.x-p.x0)*p.u+(s.y-p.y0)*p.v, speed=s.vx*p.u+s.vy*p.v;
     const err=r.x-along,errV=r.vx-speed;
     const corr=clamp(.005*err+.036*errV,-.085,.085)*Math.min(1,Math.max(0,(p.dur-t)/2));
     const a=r.theta*rad+corr,w=r.omega*rad;
     command=steer(-p.v*a,p.u*a,-p.v*w,p.u*w,-p.v*ff,p.u*ff,420,245);
     let F=limit*burn;
     if(t>=p.t2-.005&&t<p.dur) {
-      const dz=r.z+vehicle.com-s.z;
+      const dz=p.z0+r.z+vehicle.com-s.z;
       const vz=r.vz-s.vz;
       F+=clamp((mass-used)*(.25*dz+.94*vz),-80,80);
     }
@@ -126,7 +133,7 @@ export function createFlight(mj,xml,surface,vehicle) {
     model.body_mass[1]=mass-used;
     if(s.agl>.02||s.vz>.07)firstMove=true;
     if(firstMove && !data.ncon)airborne=true;
-    peak=Math.max(peak,s.z-vehicle.com);
+    peak=Math.max(peak,s.z-vehicle.com-(plan?.z0??0));
     if(stage==='flying' && airborne && data.ncon>0) {
       touch=s;stage='settling';record();
     }

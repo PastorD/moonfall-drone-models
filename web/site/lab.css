@@ -150,3 +150,80 @@ dialog .primary{justify-content:center}
 }
 #viewport.expanded{position:fixed;inset:0;width:100vw;height:100dvh;z-index:20}
 #docs td code{overflow-wrap:anywhere}#docs table{table-layout:fixed}#docs td:first-child,#docs th:first-child{width:41%}
+
+/* South polar site picker */
+#choose-site{display:flex;align-items:center;text-align:left;width:100%;margin:9px 0 0;padding:8px 10px;gap:10px;background:#1a222b}
+#choose-site:hover:enabled{background:#242f3b;border-color:#58758b}
+#choose-site strong{font-weight:600;display:block}
+#choose-site small{font:11px/1.6 var(--mono);color:#bacbd6}
+#choose-site b{font-size:13px;font-weight:600;color:var(--accent);margin-left:auto;white-space:nowrap}
+#choose-site svg{stroke:#84b1c2;stroke-width:1;flex-shrink:0}
+#choose-site svg circle:last-child{fill:var(--accent);stroke:#222}
+#atlas{width:min(870px,96vw);padding:21px 24px;max-height:96dvh}
+#atlas-title span{color:var(--muted);font-weight:400}
+#atlas::backdrop{background:#050a10cc;backdrop-filter:blur(4px)}
+.atlas-body{display:grid;grid-template-columns:1fr minmax(265px,33%);align-items:center;gap:24px;margin-top:16px}
+#polar-frame{position:relative;background:#090e14;border-radius:10px;box-shadow:0 0 0 1px #384451;overflow:hidden}
+#polar{display:block;width:100%;aspect-ratio:1;touch-action:none;cursor:crosshair}
+#polar-controls{position:absolute;top:10px;right:10px;display:grid;gap:5px}
+#polar-controls button{font:17px var(--mono);background:#121c26e6;min-width:36px;padding:5px;line-height:24px}
+#polar-controls button:last-child{font-size:12px}
+#polar-scale{position:absolute;bottom:10px;left:10px;background:#10171ecc;font:11px var(--mono);padding:4px 7px;border-radius:3px;pointer-events:none}
+#selection label,#dem-stats{color:#c5d0dc;font-size:13px}
+#selection label{display:block;margin:15px 0 4px;cursor:default}
+#selection select,#selection input{width:100%;padding:8px;text-align:left;margin-top:3px}
+#selection .coords label{flex:1}
+#selection .sub{font-size:13px}
+#selection #dem-stats{padding:10px 0 5px;border-top:1px solid var(--line);margin:14px 0 3px}
+#selection #atlas-status{min-height:39px}
+#selection .credit{font-size:12px;margin:12px 0 0}
+#selection a{color:#97d4eb}
+#apply-site{display:block;width:100%;margin-top:13px;text-align:center}
+@media(max-width:720px){
+ #atlas{padding:13px 15px}
+ #atlas-title{font-size:20px}
+ .atlas-body{display:block;margin-top:10px}
+ #polar-frame{max-width:min(100%,46dvh);margin:auto}
+ #selection{max-width:450px;margin:auto}
+ #selection label{margin:6px 0 1px}
+ #selection #dem-stats{margin-top:6px;padding-top:5px}
+ #selection #atlas-status{min-height:0}
+ #selection p.sub:first-child{margin-top:8px}
+ #selection .sub{font-size:12px}
+ #selection select,#selection input{padding:6px}
+ #apply-site{margin-top:8px}
+ #polar-controls{top:5px;right:5px;gap:3px}
+ #polar-controls button{padding:3px;min-width:32px}
+}
+/* Waypoints and the route-wide propellant budget */
+.route-tools{gap:6px;margin-top:10px}
+.route-tools button{font-size:13px;padding:6px 4px;flex:auto}
+#append,#append[aria-pressed=true]:hover{color:var(--accent)}
+#append[aria-pressed=true]{background:#493327;border-color:var(--accent)}
+#map.adding{outline:2px solid var(--accent)}
+#stops{display:grid;gap:3px;margin-bottom:9px}
+#stops>div{display:flex;gap:4px;align-items:stretch}
+#stops button{padding:5px 6px;font:12px var(--mono)}
+#stops button:first-child{flex:1;display:flex;align-items:center;text-align:left;gap:8px;background:#10171f;border-color:#2a3440}
+#stops button[aria-pressed=true]{border-color:#b8804f;background:#352b25}
+#stops button:disabled{opacity:1}
+#stops button:first-child span:last-child{margin-left:auto;color:#aabfce}
+#stops button:first-child b{font:600 13px Grotesk;color:var(--accent)}
+#stops .problem button:first-child span:last-child{color:#ffac88}
+#stops .complete button:first-child b,#stops .complete button:first-child span:last-child{color:#76e3d8}
+#stops .remove{padding-inline:10px;color:#c2cdda}
+#totals{background:#0e151d;border-radius:6px;border:1px solid #354450;padding:9px 11px;margin-top:10px;font-size:13px}
+#totals span{font:12px var(--mono)}
+#reserve{color:#8de1dd}
+.fuel-track{height:5px;background:#345e61;overflow:hidden;border-radius:3px;margin:9px 0}
+#fuel-bar{display:block;height:100%;background:#ffab65}
+#leg-results{margin-top:12px}
+#leg-results .row{font:12px var(--mono);padding:4px 0;color:#a4deda}
+#leg-results .row.failed{color:#ffac88}
+@media(max-width:390px){#choose-site{gap:6px;padding-inline:7px}#choose-site small{font-size:10px}#stops button{font-size:11px}}
+
+#atlas-loading{position:absolute;bottom:15%;left:50%;transform:translateX(-50%);border-radius:5px;background:#17242ef5;padding:6px 12px;text-align:center;color:#e5f6fa;font-size:13px;pointer-events:none}
+#nearby{font-size:13px;margin-top:3px}
+#report{max-height:92dvh;overflow-y:auto}
+#report dt{padding-right:7px}
+#report dd{text-align:right}
