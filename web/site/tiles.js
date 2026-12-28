@@ -81,7 +81,7 @@ export function stitchTiles(leaves) {
 }
 
 export function partition(x,y,agl,lite=false) {
-  const max=16384,min=lite?4:2,n=lite?10:16;
+  const max=32768,min=lite?4:2,n=lite?10:16;
   const jobs=new Map(),roots=[];
   function visit(a,b,w){
     const id=[a,b,w].join('/');

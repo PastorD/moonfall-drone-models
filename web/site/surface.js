@@ -9,7 +9,7 @@ function hash(i,j,seed) {
   return ((a ^ (a>>>16))>>>0)/4294967296;
 }
 
-export const range = 4096;
+export const range = 16000; // Maximum hop and local flight disc in metres.
 export const rockBands = [1,4,16,64];
 const craterBands = [4,16,64,256];
 const special = [[5,-2.25,1.85,.42],[9,3.2,2.8,.28],[14,-.6,1.7,.76],[18,-7,4,.3],[-5,5,2.1,.58]];
@@ -50,7 +50,7 @@ export function makeSurface(site) {
     const radius=Math.max(Math.abs(x),Math.abs(y));
     if(regional&&(!extent||radius>=1920)){
       // Lower only the distant edge of the render mesh beyond the flight disc.
-      return regional(x,y)-.00012*Math.max(0,radius-12000)**2;
+      return regional(x,y)-.00012*Math.max(0,radius-18500)**2;
     }
     let z=0;
     for(const {pitch,data} of layers) {
@@ -120,5 +120,7 @@ export function makeSurface(site) {
     }
     return out;
   }
-  return {latitude:site.latitude,longitude:site.longitude,dem,height,ground,contact,blocks};
+  // Do not fly on the clamped backdrop at the edge of the source raster.
+  const inside=(x,y,tolerance=0)=>x*x+y*y<=(range+tolerance)**2 && (!regional||regional.inside(x,y));
+  return {latitude:site.latitude,longitude:site.longitude,inside,dem,height,ground,contact,blocks};
 }

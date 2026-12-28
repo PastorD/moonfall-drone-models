@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import load from '../.build-pages/vendor/mujoco.js';
-import {makeSurface} from '../.build-pages/surface.js';
+import {makeSurface,range} from '../.build-pages/surface.js';
 import {partition,tileData} from '../.build-pages/tiles.js';
 import {sunPosition} from '../.build-pages/solar.js';
 import {craft,newPlan} from '../.build-pages/plan.js';
@@ -34,7 +34,9 @@ try {
   for(const patch of partition(2900,-1500,3).roots)tileData(s,patch);
   assert.deepEqual(tileData(s,cell),snapshot);
   assert.deepEqual(rocks,s.blocks(-1,1,1));
-  assert(newPlan(s,v,0,0).error && newPlan(s,v,4097,0).error);
+  assert(newPlan(s,v,0,0).error && newPlan(s,v,range+1,0).error);
+  assert(!newPlan(s,v,4097,0).error);
+  assert.match(newPlan(s,v,15000,0).error,/propellant|Rough landing/);
   const flat=solveFlight({...craft,D:1000});
   assert(flat.ok && flat.mp>10 && flat.mp<11 && flat.bound.lower<=flat.mp);
   near(flat.end.vz,0);near(flat.end.x,1000,1e-5);

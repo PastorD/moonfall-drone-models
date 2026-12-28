@@ -1,6 +1,8 @@
+import {departure} from './reach.js';
 import {planRoute,replanRemaining,maxHops,dryMass,nearby} from './plan.js';
 import {setupAtlas} from './atlas.js';
 import {sites,validSite} from './polar.js';
+import {range} from './surface.js';
 
 const $=id=>document.getElementById(id);
 const show=(id,text)=>{$(id).textContent=text};
@@ -11,7 +13,7 @@ export function readMission(query){
   const a=Number(query.get('lat')),b=Number(query.get('lon'));
   const position=validSite(a,b)?[a,b]:sites[0].slice(1);
   const pts=query.get('route')?.split('~').map(pair=>pair.split(',').map(Number));
-  const targets=pts?.length<=maxHops&&pts.every(pt=>pt.length===2&&pt.every(x=>Number.isFinite(x)&&Math.abs(x)<=10000))?pts:[[150,60]];
+  const targets=pts?.length<=maxHops&&pts.every(pt=>pt.length===2&&pt.every(x=>Number.isFinite(x)&&Math.abs(x)<=range))?pts:[[150,60]];
   const sink=Number(query.get('sink'));
   return {position,targets,sink:[.2,.35,.6].includes(sink)?sink:.35};
 }
@@ -60,7 +62,9 @@ export function missionEditor(site,surface,vehicle,sim,plot,initial,update){
     const edit=ready(),bad=failIndex(route),n=targets.length;
     const active=adding?n:index;
     const p=route.legs[active];
-    plot.setRoute(targets,active,bad,logs,p);
+    const start=edit?departure(route.legs,active,vehicle):
+      p?{x:p.x0,y:p.y0,mass:p.M}:null;
+    plot.setRoute(targets,active,bad,logs,p,start,sink());
     $('east').value=targets[active]?.[0]??'';$('north').value=targets[active]?.[1]??'';
     $('stops').replaceChildren();
     targets.forEach(([x,y],i)=>{
@@ -76,7 +80,7 @@ export function missionEditor(site,surface,vehicle,sim,plot,initial,update){
       select.setAttribute('aria-pressed',String(i===active));
       select.setAttribute('aria-label','Inspect hop '+(i+1)+', east '+x+', north '+y);
       select.disabled=!edit;
-      select.onclick=()=>{index=i;adding=pending=false;plot.fit(x,y);render()};
+      select.onclick=()=>{index=i;adding=pending=false;render()};
       row.append(select);
       if(edit&&n>1){
         const remove=document.createElement('button');
@@ -99,8 +103,8 @@ export function missionEditor(site,surface,vehicle,sim,plot,initial,update){
     $('nearby').hidden=!edit||!route.error||!/Rough landing|Terrain intersects/.test(route.error);
     show('nearby','Find nearby target for hop '+(bad+1));
     if(route.error)message('Hop '+(bad+1)+' · '+route.error,true);
-    else if(adding)message('Tap the map to add hop '+(n+1)+' or enter its coordinates from launch.');
-    else if(edit)message('Tap to move hop '+(index+1)+'. E and N are metres from launch.');
+    else if(adding)message('Choose a white dot or tap the map for hop '+(n+1)+'. Coordinates are relative to launch.');
+    else if(edit)message('Tap to move hop '+(index+1)+'. Drag to pan. E and N are metres from launch.');
     else message('Hop '+(index+1)+' of '+n+' · Contact at −'+sink().toFixed(2)+' m/s.');
     $('totals').hidden=n<2||!!route.error;
     show('route-count',n+' hops');
@@ -121,8 +125,11 @@ export function missionEditor(site,surface,vehicle,sim,plot,initial,update){
   function select(east,north){
     if(!ready())return;
     if(!Number.isFinite(east)||!Number.isFinite(north)){message('Enter east and north in metres.',true);return}
+    if(!surface.inside(east,north)){
+      message('Select a mapped point within 16 km of launch.',true);return;
+    }
     if(adding)index=targets.length;
-    targets[index]=[east,north];plot.fit(east,north);solve();
+    targets[index]=[east,north];solve();
   }
   $('nearby').onclick=()=>{
     const i=failIndex(route),old=targets[i];
@@ -142,7 +149,6 @@ export function missionEditor(site,surface,vehicle,sim,plot,initial,update){
   $('sink').onchange=solve;
   function reset(){
     logs.length=0;stopReason='';index=0;
-    plot.fit(Math.max(...targets.map(a=>Math.abs(a[0]))),Math.max(...targets.map(a=>Math.abs(a[1]))));
     solve();
   }
   function begin(mode){

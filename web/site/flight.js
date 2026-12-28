@@ -139,7 +139,8 @@ export function createFlight(mj,xml,surface,vehicle) {
     }
     if(Math.round(t/dt)%12===0&&stage==='flying')record();
     if(stage==='settling' && t-touch.t>=2.4)complete();
-    else if(t>210 || Math.hypot(s.x,s.y)>4450)complete(t>210?'Flight time limit':'Outside survey area');
+    else if(t>Math.max(210,(plan?.dur??0)+8))complete('Flight time limit');
+    else if(!surface.inside(s.x,s.y,20))complete('Outside survey area');
     else if(t>3 && !firstMove)complete('No liftoff');
   }
   reset();

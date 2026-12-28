@@ -42,10 +42,10 @@ def dependencies():
 def version_ui(build):
     """Keep Pages caches from mixing different worker, solver and UI releases."""
     # Local module references include static imports, import(), new URL()
-    # for the terrain worker and the two HTML entry points. Vendor paths
+    # for the workers and the HTML entry points. Vendor paths
     # are independent of this build and can retain the cached WASM runtime.
     local = re.compile(r"""(["'])((?:\./)?[\w-]+\.(?:js|css))\1""")
-    for path in [*OUT.glob("*.js"), OUT/"index.html", OUT/"optimizer.html"]:
+    for path in [*OUT.glob("*.js"), *OUT.glob("*.html")]:
         src = local.sub(lambda m: f"{m[1]}{m[2]}?v={build}{m[1]}", path.read_text())
         path.write_text(src.replace("@REVISION@",build))
 

@@ -363,6 +363,12 @@ function meshProblem(B,N=16,K=8){
     // ∫az = T + vf, so ∫(T/2-t) az = dz − T vf/2.
     const vf=(B.terminalVz??0)/B.vs, dz=(B.dz??0)/B.D;
     let vx=0,vz=-T-vf,xx=-1,zz=-dz+T*vf/2;
+    // The full-thrust arcs stay in the lift cone. Vz increases over
+    // both burns, so a valid internal maximum must be on the coast.
+    // Normalize lengths by D, time by sqrt(D/g), gravity to 1.
+    const capped=Number.isFinite(B.ceiling);
+    let z1=-a*a/2,w1=-a;
+    const Jz=deriv&&capped?row(size):null,Jw=deriv&&capped?row(size):null;
     const values=[0,0,0,0],Jm=deriv?[row(size),row(size),row(size),row(size)]:null;
     function add(z,i,j=-1,r=0,l=-1,s=0){
       values.push(z);
@@ -379,9 +385,11 @@ function meshProblem(B,N=16,K=8){
           const scale=quad[w][1]*dt/(1/k-e*(r+f*dt)),rem=T/2-t-f*dt;
           const ax=scale*Math.sin(ang),az=scale*Math.cos(ang);
           vx+=ax;vz+=az;xx+=ax*rem;zz+=az*rem;
+          if(capped&&p===0){w1+=az;z1+=az*(a-t-f*dt)}
           if(deriv)for(let m=-1;m<=1;m++){
             const j=col[i+m];if(!(j>=0))continue;
             const dq=m<0?inD*l:m>0?outD*rr:1-inD*l-outD*rr;
+            if(capped&&p===0){Jz[j]-=dq*ax*(a-t-f*dt);Jw[j]-=dq*ax}
             Jm[0][j]+=dq*az;Jm[1][j]-=dq*ax;Jm[2][j]+=dq*az*rem;Jm[3][j]-=dq*ax*rem;
           }
         }
@@ -404,6 +412,10 @@ function meshProblem(B,N=16,K=8){
     }
     values[0]=vx;values[1]=vz;values[2]=xx;values[3]=zz;
     add(y[0]+y[1]-.97/e,0,1,1);
+    if(capped){
+      values.push(z1+.5*w1*w1-B.ceiling/B.D);
+      if(deriv)Jm.push(Jz.map((v,j)=>v+w1*Jw[j]));
+    }
     if(deriv){
       for(let j=0;j<3;j++){
         const eps=2e-6*Math.max(.0005,Math.abs(y[j])),hi=y.slice(),lo=y.slice();
@@ -455,7 +467,7 @@ function optimize(B,prob,y,verbose=false,limit=45){
     let v=p.y;
     for(let j=0;j<6;j++){
       const r=prob.evalPlan(v,true,GL),m=magmax(r.values.slice(0,4));
-      if(m<1e-11&&r.parts.every(h=>Math.abs(h.q)<=h.lim+1e-10)&&r.parts.every(h=>Math.abs(h.acc)<=prob.alpha*(1+1e-10)))
+      if(m<1e-11&&(!Number.isFinite(B.ceiling)||r.values.at(-1)<1e-11)&&r.parts.every(h=>Math.abs(h.q)<=h.lim+1e-10)&&r.parts.every(h=>Math.abs(h.acc)<=prob.alpha*(1+1e-10)))
         return {s:r,y:v,f:v[0]+v[1],it:p.it,approx:!!u};
       const d=qpStep(prob,v,r,[],1,true);
       if(!d)break;
@@ -630,7 +642,7 @@ function solveFlight(P){
   const start=state(0),end=state(dur);
   const allowed=(mode,val,a)=>mode==='free'||(mode==='fixed'?Math.abs(val-a):Math.abs(a)-Math.abs(val))<1e-6;
   if(!(errX<1e-5&&errV<1e-6&&peakTorque<=Q*(1+1e-9)&&Math.abs(end.omega)<1e-5&&
-       allowed(mode0,pitch0,start.theta)&&allowed(mode1,pitch1,end.theta)&&apex>t1&&apex<t2&&maxZ>0&&
+       allowed(mode0,pitch0,start.theta)&&allowed(mode1,pitch1,end.theta)&&apex>t1&&apex<t2&&maxZ>0&&(!Number.isFinite(P.ceiling)||maxZ<=P.ceiling+1e-6)&&
        samples.every(z=>z.z>=Math.min(0,P.dz??0)-1e-5&&z.m>0&&(!z.thrust||z.fz>=G*z.m-1e-6))))return issue('rotation');
   const lower=(P.dz||P.terminalVz)?{lower:NaN}:checkMinimum(ref);
   const bound={...lower,gap:(mp-lower.lower)/mp};

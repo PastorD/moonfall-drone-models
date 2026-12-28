@@ -16,7 +16,7 @@ export const sites=[
   ['Shoemaker rim',-87.3417,60.25512]
 ];
 export function validSite(lat,lon){
-  // Leave the entire flight disc inside the raster, even along a cardinal axis.
+  // Near the survey edges, check each target against the real DEM footprint.
   return lat>=-90&&lat<=maxLat&&lon>=-180&&lon<=180;
 }
 export function identify(lat,lon){
@@ -93,10 +93,16 @@ export function localDEM({latitude,longitude,crop,datum}){
   const a=Math.cos((latitude+90)*rad),b=Math.sin((latitude+90)*rad);
   // Project the ray through the local east/north tangent plane directly
   // onto the LOLA grid. This remains well defined at the geographic pole.
-  return (e,n)=>{
+  function projectLocal(e,n,check){
     const k=2*R/(Math.sqrt(R*R+e*e+n*n)+R*a-n*b),p=R*b+n*a;
-    return sample(k*(e*c+p*s),k*(p*c-e*s))-datum;
-  };
+    const x=k*(e*c+p*s),y=k*(p*c-e*s);
+    // Keep a two-pixel margin for cubic interpolation and the contact patch.
+    if(check)return Math.max(Math.abs(x),Math.abs(y))<=edge-2*pitch;
+    return sample(x,y)-datum;
+  }
+  const elevation=(e,n)=>projectLocal(e,n,false);
+  elevation.inside=(e,n)=>projectLocal(e,n,true);
+  return elevation;
 }
 export async function loadSite(latitude,longitude,load=readDEM){
   if(!validSite(latitude,longitude))throw Error('Select 80.2°–90° S and longitude between −180° and 180°.');

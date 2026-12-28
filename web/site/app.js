@@ -1,17 +1,18 @@
 const $=id=>document.getElementById(id);
 const query=new URLSearchParams(location.search);
 const requested=query.get('view');
-const page=['mujoco','optimizer','docs'].includes(requested)?requested:'explore';
+const page=['mujoco','optimizer','analysis','docs'].includes(requested)?requested:'explore';
 document.querySelector('[data-view="'+page+'"]').setAttribute('aria-current','page');
-if(page==='optimizer'||page==='docs'){
-  $('lab').hidden=true;document.querySelector('footer').hidden=true;
+if(['optimizer','analysis','docs'].includes(page)){
+  $('lab').hidden=true;
   $(page).hidden=false;
   if(page==='optimizer') $('optimizer').src='optimizer.html?v=@REVISION@&distance='+encodeURIComponent(query.get('distance')||'');
-  document.title=page==='docs'?'MoonFall · README':'MoonFall · Lunar hop optimizer';
+  if(page==='analysis') $('analysis').src='analysis.html?v=@REVISION@';
+  document.title='Lunar Hoper · '+{docs:'README',optimizer:'Hop optimizer',analysis:'Multi-hop efficiency'}[page];
 }else {
   const sim=page==='mujoco';
   document.body.classList.toggle('flight',sim);
-  if(sim)document.title='MoonFall · MuJoCo flight';
+  if(sim)document.title='Lunar Hoper · MuJoCo flight';
   init(sim).catch(e=>{console.error(e);$('loading').hidden=false;$('loading').textContent='Could not load the simulation. '+e.message+' · Serve this folder over HTTP.'});
 }
 

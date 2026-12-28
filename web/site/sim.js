@@ -24,7 +24,7 @@ export async function mount(view,drone,vehicle) {
   const surface=makeSurface(site);
   const moon=await makeMoon(view,site,surface);
   const sim=createFlight(mj,xml,surface,vehicle);
-  const plot=instruments(surface,sim,(e,n)=>mission.select(e,n));
+  const plot=instruments(surface,site,vehicle,sim,(e,n)=>mission.select(e,n));
   const pressed=new Set(),point=new T.Vector3(),prior=new T.Vector3();
   const cameraModes=['Follow','Chase','Route','Overhead','Downward','Body down'];
   for(const name of cameraModes)$('angle').add(new Option(name,name));
@@ -43,7 +43,7 @@ export async function mount(view,drone,vehicle) {
     const a=plan?.u??1,b=plan?.v??0,D=plan?.D??100;
     const pos=pivot.position,down=onboard();
     camera.fov=down?66:38;
-    camera.near=down ? .018 : .075;
+    camera.near=down ? .018 : $('angle').value==='Route' ? Math.max(.075,D/4000) : .075;
     camera.updateProjectionMatrix();
     controls.enabled=!down;
     pivot.visible=!down;
@@ -61,7 +61,7 @@ export async function mount(view,drone,vehicle) {
         view.orient(0,-d*.76,d*.76,new T.Vector3((r+l)/2,(lo+hi)/2,(top+bottom)/2));
       }else{
         const d=(.88/Math.min(1,camera.aspect)+.43)*D;
-        view.orient(d*b,-d*a,d*.42,new T.Vector3(D*a/2,D*b/2,plan?plan.maxZ*.45:0));
+        view.orient(d*b,-d*a,d*.42,new T.Vector3((plan?.x0??0)+D*a/2,(plan?.y0??0)+D*b/2,plan?plan.z0+plan.maxZ*.45:0));
       }
     }else if($('angle').value==='Chase')view.orient(-4.4*a+1.6*b,-4.4*b-1.6*a,2.2);
     else if($('angle').value==='Overhead')view.orient(0,-.015,15);

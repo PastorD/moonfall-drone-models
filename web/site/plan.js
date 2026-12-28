@@ -2,10 +2,10 @@ import {solveFlight} from './solver.js';
 import {range} from './surface.js';
 
 export const craft={M:250,F:1200,p:15,I:220,Q:20,J:60,pitch0:0,pitch1:0,mode0:'fixed',mode1:'fixed'};
-export const maxHops=12;
+export const maxHops=12,minHop=25;
 export const dryMass=vehicle=>vehicle.mass*(1-craft.p/100);
 
-function landing(surface,vehicle,x,y){
+export function landing(surface,vehicle,x,y){
   const levels=vehicle.contacts.slice(0,3).map(([,a,b])=>surface.contact(x+a,y+b));
   const z=Math.max(...levels),spread=z-Math.min(...levels);
   return {z,spread,rough:spread>.37||surface.contact(x,y)>z+.17};
@@ -16,8 +16,9 @@ function landing(surface,vehicle,x,y){
 export function newPlan(surface,vehicle,east,north,sink=.35,start={}) {
   const {x:x0=0,y:y0=0,mass=vehicle.mass}=start;
   const D=Math.hypot(east-x0,north-y0);
-  if(!Number.isFinite(D)||D<25||D>range)return {error:'Each hop must cover 25–4,096 m.'};
-  if(Math.hypot(east,north)>range)return {error:'Stay within 4,096 m of the launch site.'};
+  if(!Number.isFinite(D)||D<minHop||D>range)return {error:'Each hop must cover 25 m to 16 km.'};
+  if(Math.hypot(east,north)>range)return {error:'Stay within 16 km of the launch site.'};
+  if(!surface.inside(east,north))return {error:'Outside the LOLA survey. Select a point within the mapped area.'};
   const u=(east-x0)/D,v=(north-y0)/D;
   const from=landing(surface,vehicle,x0,y0),to=landing(surface,vehicle,east,north);
   if(from.rough||to.rough)return {error:'Rough landing site. Move the '+(from.rough?'previous stop':'target')+' to more level ground.'};
@@ -82,7 +83,7 @@ export function nearby(surface,vehicle,route,point,sink){
     const d=i**.72,a=2.399963*i;
     const e=Math.round(point[0]+d*Math.cos(a)),n=Math.round(point[1]+d*Math.sin(a));
     const distance=Math.hypot(e-x,n);
-    if(distance<25||distance>range||Math.hypot(e,n)>range)continue;
+    if(distance<minHop||distance>range||!surface.inside(e,n))continue;
     const h=landing(surface,vehicle,e,n);
     if(!h.rough)candidates.push({e,n,score:d+h.spread*42});
   }

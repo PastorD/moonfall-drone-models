@@ -1,3 +1,4 @@
+import {landingMap} from './landing-map.js';
 const $=id=>document.getElementById(id);
 const phase=['#ffac59','#61d8e1','#c4a4ff'];
 const pi=Math.PI;
@@ -13,33 +14,12 @@ function stroke(ctx,xy,color,width,dash=[]){
   }
   ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([]);
 }
-export function instruments(surface,sim,select) {
-  const map=$('map'),profile=$('profile'),ctx=map.getContext('2d'),graph=profile.getContext('2d');
-  const W=map.width,H=map.height,base=document.createElement('canvas'),b=base.getContext('2d');
-  base.width=W/2;base.height=H/2;
-  let scale,lastPlan,path=[],route,targets=[],active=0,invalid=-1,completed=[],preview;
-  function setRoute(points,index,badIndex,logs,leg){
-    targets=points;active=index;invalid=badIndex;completed=logs;preview=leg;
-  }
-  const origin=[W/2,H/2];
-  const xy=(x,y)=>[origin[0]+x*scale,origin[1]-y*scale];
-  function rebuild(){
-    const n=base.width,m=base.height,im=b.createImageData(n,m);
-    const radius=Number($('zoom').value);
-    scale=(radius===4096?H-40:W)/(2*radius);
-    const heights=new Float32Array(n*m),d=2/scale;
-    for(let j=0,k=0;j<m;j++)for(let i=0;i<n;i++)heights[k++]=surface.height(d*(i-n/2),d*(m/2-j),d*.4);
-    for(let j=0,k=0;j<m;j++)for(let i=0;i<n;i++,k++){
-      const h=heights[k],dx=heights[k+(i<n-1?1:0)]-h,dy=heights[k+(j<m-1?n:0)]-h;
-      const contour=Math.abs((h/d/6+20)%1-.5)<.021;
-      const f=72+Math.min(79,Math.max(-46,(dx-dy)*194/d))+(contour?23:0);
-      im.data.set([.83*f,f,1.1*f,255],4*k);
-    }
-    b.putImageData(im,0,0);
-    if(radius===4096){
-      b.beginPath();b.rect(0,0,n,m);b.arc(n/2,m/2,radius*scale/2,0,2*pi);
-      b.fillStyle='#10151bdd';b.fill('evenodd');
-    }
+export function instruments(surface,site,vehicle,sim,select) {
+  const map=landingMap(surface,site,vehicle,sim,select);
+  const graph=$('profile').getContext('2d');
+  let lastPlan,path=[],route,preview;
+  function setRoute(points,index,badIndex,logs,leg,start,sink){
+    preview=leg;map.setRoute(points,index,badIndex,logs,start,sink);
   }
   function planData(p) {
     lastPlan=p;
@@ -52,40 +32,7 @@ export function instruments(surface,sim,select) {
   function paint(s) {
     const p=s.stage==='ready'?preview:s.plan;
     if(p!==lastPlan)planData(p);
-    ctx.drawImage(base,0,0,W,H);
-    ctx.strokeStyle='#e7f2ff24';ctx.lineWidth=1.2;
-    for(let i=-4;i<=4;i++) {
-      const a=i*W/8;
-      stroke(ctx,[[W/2+a,0],[W/2+a,H]],'#e7f2ff28',1.2);
-      stroke(ctx,[[0,H/2+a],[W,H/2+a]],'#e7f2ff28',1.2);
-    }
-    const markers=targets.map(([x,y])=>xy(x,y));
-    const ink=i=>i===invalid?'#ff8b76':i===active?'#ffb468':completed[i]?'#72eade':'#e2edf8';
-    markers.forEach((end,i)=>{
-      const start=i?markers[i-1]:origin;
-      stroke(ctx,[start,end],'#05091799',7);
-      stroke(ctx,[start,end],ink(i),i===active?4:3,[10,6]);
-    });
-    for(const log of completed)stroke(ctx,log.history.map(a=>xy(a[1],a[2])),'#6bf1ed',3.3);
-    if(s.stage!=='done')stroke(ctx,sim.history.map(a=>xy(a[1],a[2])),'#6bf1ed',3.3);
-    dot(ctx,...origin,9,'#eaeef0');dot(ctx,...origin,5,'#34414e');
-    ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 22px Grotesk, sans-serif';
-    for(const i of [...markers.keys()].sort((a,b)=>(a===active)-(b===active))){
-      const [x,y]=markers[i],r=i===active?19:16;
-      dot(ctx,x,y,r+3,'#0e161fea');dot(ctx,x,y,r,ink(i));
-      ctx.fillStyle='#111b26';ctx.fillText(String(i+1),x,y+1);
-    }
-    ctx.restore();
-    const [shipX,shipY]=xy(s.x,s.y);
-    if(markers.some(([x,y])=>Math.hypot(x-shipX,y-shipY)<20)){
-      ctx.lineWidth=4;dot(ctx,shipX,shipY,25,'#60fff1',true);
-    }else dot(ctx,shipX,shipY,7,'#60fff1');
-    ctx.fillStyle='white';ctx.textAlign='left';ctx.font='bold 20px Plex,monospace';
-    ctx.fillText('N',26,37);stroke(ctx,[[25,63],[32,46],[39,63]],'#fff',3);
-    const bar=Number($('zoom').value)===4096?1000:Math.round(Number($('zoom').value)/4);
-    stroke(ctx,[[22,H-20],[22+bar*scale,H-20]],'#eff6ff',4);
-    ctx.fillText(bar+' m',22,H-32);
-    ctx.textAlign='right';ctx.fillText('E '+s.x.toFixed(0)+'   N '+s.y.toFixed(0)+' m',W-17,H-18);
+    map.paint(s);
     graph.clearRect(0,0,680,144);
     if(!p)return;
     graph.beginPath();graph.moveTo(10,140);for(const pt of path)graph.lineTo(...pt);
@@ -106,20 +53,7 @@ export function instruments(surface,sim,select) {
     graph.fillText('Peak '+p.maxZ.toFixed(1)+' m',12,24);
     graph.textAlign='right';graph.fillText('ΔZ '+p.dz.toFixed(1)+' m',668,24);graph.textAlign='left';
   }
-  map.onclick=ev=>{
-    if(sim.state().stage!=='ready')return;
-    const r=map.getBoundingClientRect();
-    select(Math.round(((ev.clientX-r.left)/r.width-.5)*W/scale),Math.round((.5-(ev.clientY-r.top)/r.height)*H/scale));
-  };
-  $('zoom').onchange=()=>{rebuild();paint(sim.state())};
-  rebuild();
-  function fit(e,n){
-    const need=Math.max(Math.abs(e),Math.abs(n)*W/H)*1.14;
-    if(need<=Number($('zoom').value)||$('zoom').value==='4096')return;
-    $('zoom').value=String(need<=250?250:need<=1000?1000:4096);
-    rebuild();
-  }
-  return {paint,fit,setRoute};
+  return {paint,setRoute};
 }
 export function trace(ctx,project,s,history,point,distance,legs=[]) {
   const p=s.plan;

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lunar Hoper · Multi-hop efficiency</title>
+<link rel="stylesheet" href="site.css">
+<style>
+:root{color-scheme:dark;--base:#0d1218;--panel:#151c24;--line:#303d49;--muted:#a9bacb;--a:#ffb36b;--b:#69e3d2;--c:#bfa5ff;--ink:#edf3f9;--mono:Plex,ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);font:16px/1.53 Grotesk,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--base);font-variant-numeric:tabular-nums}a{color:var(--b);text-underline-offset:.18em}header{border-bottom:1px solid var(--line);background:#10171e}header>div,main{max-width:1090px;margin:auto;padding:0 28px}header>div,nav,.row,.tabs{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.row,header>div{justify-content:space-between}header>div{min-height:62px;padding-block:12px}nav{gap:20px}nav a{font-size:14px;color:#cad5e0;text-decoration:none}nav a:hover,summary:hover{color:var(--a)}.brand{letter-spacing:.11em;font-weight:750;font-size:16px}.brand span,.over{font:12px/1.4 var(--mono);letter-spacing:.1em;color:var(--muted);text-transform:uppercase}.brand svg{width:37px;height:32px}.over{color:var(--a);margin:0 0 6px}
+main{padding-bottom:36px}h1,h2,h3,p{margin:0}h1{font-size:clamp(34px,4.7vw,54px);line-height:1.04;letter-spacing:-.043em;font-weight:720}h2{font-size:clamp(24px,3vw,30px);letter-spacing:-.03em;line-height:1.22}h3{font-size:17px;letter-spacing:-.01em}p{margin-top:10px;color:#c5d1dd;max-width:88ch}p b{color:var(--ink)}.intro{padding:38px 0 24px}.intro p{font-size:17px;max-width:85ch;margin-top:14px}.intro strong,.teal{color:var(--b)}section{margin-bottom:34px;scroll-margin-top:15px}.panel{padding:21px 23px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}.tabs{gap:6px;margin:12px 0 16px}
+input,select,button{font:inherit;color:inherit;min-width:0}button,select,input[type=number]{background:#1b2631;border:1px solid #405161;border-radius:7px;padding:8px 12px;font-size:14px}button{cursor:pointer;touch-action:manipulation;font-weight:600}button:hover{border-color:var(--a)}button[aria-pressed=true]{background:#412f20;color:#ffc489;border-color:#dfa165}button:disabled{opacity:.5;cursor:default}input:focus-visible,button:focus-visible,summary:focus-visible,select:focus-visible{outline:2px solid #ffd09e;outline-offset:3px}input[type=range]{accent-color:var(--a);width:100%;margin:12px 0 2px}input[type=number],select{width:100%;background:#0d151c;font:15px var(--mono);margin-top:5px;height:42px}
+.grid{display:grid;grid-template-columns:1.4fr 1fr;gap:24px;align-items:start}.grid>*{min-width:0}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 4px}.stats div{padding:11px 0;border-top:1px solid var(--line)}.stats span,small,label,.small{color:var(--muted);font-size:14px;line-height:1.45}small{display:block}.stats b{font:clamp(17px,2.1vw,23px)/1.4 var(--mono);display:block;white-space:nowrap;letter-spacing:-.035em}.graph{display:block;width:100%;margin:3px 0 8px;overflow:visible}.charttitle{display:flex;justify-content:space-between;color:#d9e3ed;font-size:13px;font-weight:600;gap:10px}.charttitle span{color:var(--muted);font-weight:400}.compare{border-left:1px solid var(--line);padding-left:22px}
+#pick{display:grid;gap:7px;margin:10px 0 14px}#pick button{text-align:left;padding:10px 12px;background:#111922;border-color:#2d3b49;font-weight:450}#pick button[aria-pressed=true]{background:#1a3033;border-color:var(--b);color:var(--ink)}#pick button:hover{border-color:var(--a)}.bar{margin:6px 0 3px;height:5px;background:#293742;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:#8198ae}button[aria-pressed=true] .bar i{background:var(--b)}.mini{font:12px var(--mono);color:#bacbdc}.key{display:inline-block;width:15px;height:3px;background:currentColor;vertical-align:middle;margin:0 6px 2px 0}.orange{color:var(--a)}.violet{color:var(--c)}.emphasis{color:#dae4ee;border-left:3px solid var(--a);padding:0 0 0 14px;margin:18px 0 6px;font-size:15px}.sm{font:13px var(--mono);color:var(--muted)}.inputs{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:12px 0}.inputs label{min-width:0}.wide{grid-column:span 2}.primary{background:var(--a);color:#171515;padding:11px 15px;border:none}.primary:hover{background:#ffcb98}.aux{color:var(--b);border:0;background:transparent;padding:4px}.aux:hover{text-decoration:underline}.line{height:1px;background:var(--line);margin:20px 0}#budget{font:15px/1.55 var(--mono);color:var(--b)}.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:15px 0}.duo>div{border:1px solid var(--line);background:#10171f;border-radius:9px;padding:14px}.duo b{display:block;font:19px var(--mono);margin:5px 0;color:var(--ink)}.duo span{color:var(--muted);font-size:13px}.duo strong{font-size:13px;text-transform:uppercase;letter-spacing:.06em;font-weight:600}.duo .winner{color:var(--b)}.duo .winner b{color:var(--b)}.code,.formula{font:14px/1.7 var(--mono);color:#d5e5f3;overflow-wrap:anywhere;white-space:pre-wrap;background:#10171e;padding:12px 14px;border:1px solid #25333e;border-radius:8px;margin:12px 0}.formula{text-align:center}.tablewrap{overflow-x:auto;margin-top:12px}table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap;text-align:right}th{font-weight:500;color:var(--muted)}td,th{padding:9px 10px;border-bottom:1px solid var(--line)}td{font:13px var(--mono)}td:first-child,th:first-child{text-align:left}tr.chosen{color:var(--b);background:#193033}details{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}details p{font-size:15px}summary{cursor:pointer;font-size:15px;font-weight:600}footer{border-top:1px solid var(--line);padding-top:16px}footer p{font-size:13px}#license{white-space:pre-wrap;color:var(--muted);font:12px/1.4 var(--mono)}.note{font-size:14px;color:var(--muted);margin:10px 0}.thumb{font:14px var(--mono);color:var(--a)}#solveState{font-size:14px;color:var(--muted)}[hidden]{display:none!important}.split{margin:18px 0 10px}.comparison{margin-top:8px}.comparison .stats{margin-top:8px}.nowrap{white-space:nowrap}button.link{color:var(--b);padding:4px 0;background:none;border:none}button.link:hover{text-decoration:underline}
+@media(max-width:780px){.grid{grid-template-columns:1fr;gap:15px}.inputs{grid-template-columns:1fr 1fr}.compare{padding:14px 0 0;border-left:none;border-top:1px solid var(--line)}#pick{grid-template-columns:1fr 1fr;gap:9px}.brand span{display:none}.panel{padding:18px}main,header>div{padding-inline:18px}.intro{padding:28px 0 20px}section{margin-bottom:24px}}
+@media(max-width:540px){main,header>div{padding-inline:13px}.intro h1{font-size:36px}.intro p{font-size:15px}.panel{padding:14px}.stats span,.sm,small,.small,.charttitle{font-size:12px}.stats b{font-size:16px}.stats{gap:6px}.duo{gap:7px}.duo>div{padding:9px}.duo b{font-size:16px}.duo strong,.duo span{font-size:12px}header>div{gap:9px;justify-content:center}nav{gap:16px}nav a{font-size:13px}#pick{grid-template-columns:1fr}.tabs button{padding:7px 9px;font-size:13px}.inputs{gap:8px}.inputs label{font-size:12px}.mini{font-size:11px}.over{font-size:11px}p{font-size:15px}.code,.formula{font-size:12px}.brand{font-size:14px}.row{gap:8px}.note{font-size:13px}}
+</style>
+</head>
+<body>
+<header><div><span class="over">Multi-hop analysis</span><nav aria-label="Analysis sections"><a href="#study">Fuel study</a><a href="#plan">Hop calculator</a><a href="#terrain">Terrain</a><a href="#method">Method</a></nav></div></header>
+<main>
+<div class="intro">
+<h1>One flight or several hops?</h1>
+<p>On level ground, <strong>preserving horizontal speed saves propellant.</strong> When a camera limits altitude, compare one low-altitude flight with shorter hops. Every intermediate touchdown requires braking and another launch.</p>
+</div>
+<section class="panel" id="study">
+<div class="row"><div><div class="over">01 / Level ground · Variable thrust</div><h2>One kilometre, four ways</h2></div><span class="sm">250 kg wet · 37.5 kg fuel</span></div>
+<p class="small">Select a maximum rise above the launch pose, then choose a route. Each case uses the same engine, pitch limits and touchdown conditions. The paths below are precomputed numerical solutions.</p>
+<div id="case-loading" class="note" role="status">Loading flight profiles…</div>
+<div id="cases" class="tabs" aria-label="Maximum vertical rise in the one kilometre study"></div>
+<div class="grid" id="profiles" hidden>
+<div>
+ <div class="charttitle">Flight profile <span>Height vs. distance · m</span></div>
+ <svg id="profile" class="graph" role="img" aria-label="Selected flight profile"></svg>
+ <div class="charttitle">Main thrust <span>Newtons vs. airborne seconds</span></div>
+ <svg id="force" class="graph" role="img" aria-label="Main thrust along the vehicle axis"></svg>
+ <div class="stats">
+ <div><span>Peak rise</span><b id="peak"></b></div><div><span>Airborne</span><b id="time"></b></div><div><span>Fuel left</span><b class="teal" id="reserve"></b></div>
+ </div>
+ <small id="phaseText"></small>
+</div>
+<div class="compare">
+<h3>Propellant used</h3>
+<div id="pick" aria-label="Select hop count"></div>
+<div class="row"><span class="mini">Bars use the full 37.5 kg tank</span><button class="link" id="export">CSV ↓</button></div>
+<p class="emphasis" id="comparison"></p>
+</div></div>
+<div class="line"></div>
+<p id="costOfHeight" hidden></p><p id="certificate"></p>
+<p class="note">This calculation allows partial thrust during the flight. The published MoonFall simulator uses a full-power boost, one unpowered coast and a full-power brake. Use the calculator below to see how this restriction changes the route.</p>
+</section>
+<section class="panel" id="plan">
+<div class="over">02 / Custom distance · Two burns</div>
+<h2>How many two-burn hops fit the limit?</h2>
+<p class="small">Test equal spacing over flat ground. Compare the current planner’s natural arcs against a version that puts the height constraint directly into each solve.</p>
+<form id="settings">
+<div class="inputs">
+<label>Total distance · m<input id="D" type="number" step="any" min="25" max="16000" required value="1000"></label>
+<label class="wide">Height limit<select id="mode"><option value="z">Set maximum rise directly</option><option value="sensor">Derive it from camera resolution</option></select></label>
+<label id="riseLabel">Max rise · m<input id="H" type="number" step="any" min="1" max="5000" value="80" required></label>
+</div>
+<div id="imager" class="inputs" hidden>
+<label>Target · cm/px<input id="gsd" type="number" step="any" min=".01" max="500" required value="10"></label>
+<label>Vertical pixels<input id="pix" type="number" min="10" max="100000" required value="1080"></label>
+<label>Vertical FOV · °<input id="fov" type="number" step="any" min="1" max="170" required value="66"></label>
+<label>Extra margin · m<input id="margin" type="number" step="any" min="0" required value="2"></label>
+</div>
+<div id="budget"></div>
+<p class="note" id="budgetNote"></p>
+<div class="row"><button id="run" class="primary" type="submit">Calculate hops</button><button type="button" class="aux" id="gsdDemo">Try 10 cm/pixel</button><span id="solveState" role="status"></span></div>
+</form>
+<div id="answer" hidden>
+<div class="duo" id="summary"></div>
+<p id="stops" class="small"></p>
+<div class="charttitle split">Selected route <span id="routeLabel"></span></div>
+<svg id="route" class="graph" role="img" aria-label="Two burn trajectories under the ceiling"></svg>
+<div class="row"><small id="leginfo"></small><button class="link" id="downloadLegs">Leg CSV ↓</button></div>
+<details id="allPlans"><summary>Compare every tested hop count</summary><div class="tablewrap"><table><thead><tr><th>Hops</th><th>Length · m</th><th>Peak · m</th><th>Fuel · kg</th><th>Air · s</th><th>Profile</th></tr></thead><tbody id="results"></tbody></table></div></details>
+</div>
+<details><summary>How to interpret this calculator</summary>
+<p>It tests up to 12 equal hops with at least 25 m per leg. The first result keeps the original solver’s unconstrained profile on every leg and then checks each peak. The second keeps any fitting arc and reoptimizes the others under the ceiling. Each arrival uses 0.35 m/s downward speed and zero horizontal speed. The next hop uses the remaining mass with a fresh upright stance.</p>
+<p>For example, with 1 km to cover and 80 m of rise available, the original one-hop arc peaks at 251.7 m. Even four 250 m hops reach 83.9 m on the last leg as the vehicle gets lighter. Five 200 m hops fit. Reoptimizing with the ceiling in the solver yields three verified hops of 333.3 m each.</p>
+<p>A missing solution may be due to the two-burn restriction, the numerical search or the fuel budget. The values are estimates for flat ground. The live site also checks the actual relief, contact geometry and hazards. The live simulator uses the original two-burn arcs. The height constraint is available in this comparison.</p>
+<p>With a stabilized nadir camera, a flat ground plane and a rectilinear lens, the field width is 2H tan(FOV/2). Use the pixel count in that same direction. For a body-fixed camera, tilt stretches pixels differently along and across the tilt direction. Check projected corner rays, overlap and motion blur separately.</p>
+</details>
+</section>
+<section class="panel" id="terrain">
+<div class="over">03 / A counterexample · Ideal ballistic arcs</div>
+<h2>When a crater makes stops cheaper</h2>
+<p>The sensor must stay within 100 m of the ground, including the bottom of a depression 500 m wide. The launch, rim stops and destination share the same elevation. Compare one ballistic arc over 1 km against three arcs of 250, 500 and 250 m.</p>
+<div class="grid comparison"><div>
+<svg id="crater" class="graph" role="img" aria-label="One and three ballistic arcs above a depression"></svg>
+<div class="row small"><span><i class="key orange"></i>One flight</span><span><i class="key teal"></i>Three hops</span><span><i class="key violet"></i>100 m above ground</span></div>
+</div><div>
+<div class="row"><label for="depth">Crater depth</label><output class="thumb" id="depthNum"></output></div><input id="depth" type="range" min="0" max="90" value="80">
+<div class="duo"><div><strong class="orange">One arc</strong><b id="oneFuel"></b><span id="oneV"></span></div><div><strong class="teal">Three arcs</strong><b id="threeFuel"></b><span id="threeV"></span></div></div>
+<p id="craterText" class="small"></p>
+</div></div>
+<p class="note">The two routes use equal fuel at a depth of 69.64 m. Deeper than that, the three arcs save fuel. This example assumes instantaneous impulses and level, rest-to-rest landings. It isolates the effect of terrain on ballistic paths. A continuously powered vehicle can change its trajectory in midair, so the ranking can change. This is a hypothetical cross-section.</p>
+</section>
+<section id="method" class="panel">
+<div class="over">04 / Engineering notes</div><h2>How to size a route</h2>
+<details open><summary>First estimate from ballistic flight</summary>
+<p>For a vacuum arc of length d that rises h above equal-elevation endpoints, the flight time is √(8h/g). The rocket supplies both the launch velocity and an equal braking impulse. With lunar gravity g = 1.62 m/s², the total propulsive velocity change is</p>
+<div class="formula">Δv(d,h) = √[g d²/(2h) + 8gh] &nbsp;·&nbsp; h* = min(d/4, H)</div>
+<p>Without a ceiling, one hop costs 2√(gD) and N equal hops cost 2√(gDN). The √N factor applies to velocity change. The fuel fraction is 1 − exp(−ΣΔv / (Isp g₀)). With a binding ceiling, the cost per metre still decreases as d grows. Under these assumptions the cheapest single ballistic arc beats every partition of a flat route.</p>
+<p>Keeping every arc at the most efficient 45° launch angle gives N = ⌈D/(4H)⌉. That counts equal, unflattened arcs. A shallower arc can travel farther at the same peak. Finite thrust and pitch time change the result again.</p></details>
+<details open><summary>From ground sampling to maximum height</summary>
+<p>Choose a desired ground sample distance r in metres per pixel. For a stabilized camera looking straight down at level ground, take the image dimension P and full field of view φ along the same axis. Compute both axes and use the lower ceiling if their sampling differs.</p>
+<div class="formula">H<sub>camera</sub> = P r / [2 tan(φ/2)]<br>H<sub>rise</sub> = H<sub>camera</sub> − vehicle offset − margin</div>
+<p>For example, 1,080 vertical pixels, a 66° vertical field of view and 10 cm/pixel allow 83.15 m above the surface. Reserving 0.57 m for the full initial body height and another 2 m leaves 80.58 m of rise. The 80 m case rounds this down. This is a sampling limit. Optical sharpness, exposure and lighting also matter.</p>
+<p>For translational blur of at most half a pixel, limit exposure to 0.5 r / v, using local sampling and ground speed v. Halfway through the 80 m single flight v is 31.1 m/s and sampling is about 9.65 cm/pixel, giving roughly 1.55 ms. Recheck throughout the pass, especially at lower altitudes. For fractional overlap o along track, frame spacing in time must be no more than (1 − o) times the along-track footprint divided by v on a steady level pass.</p>
+</details>
+<details><summary>Why unequal spacing cannot beat the 80 m single flight here</summary>
+<p>The following bound is for the finite-thrust flat case. Each leg starts and ends upright with zero horizontal velocity and zero pitch rate. Contact removes at most s = 0.35 m/s of downward speed. There is no horizontal impulse from the ground. Let U be the integral of the absolute horizontal thrust acceleration, T the leg time, A = 1200/212.5 m/s² and α = 20/60 rad/s².</p>
+<p>Even the shortest allowed 25 m leg needs at least 2√(25/A) &gt; 4 s. During the first and last δ = 2 seconds the horizontal acceleration is at most Aαt²/2, using time t from the nearer endpoint. Put L = δ − αδ³/6 and B = A(δ² − αδ⁴/4 − L²).</p>
+<p>Since horizontal speed starts and ends at zero, d = ∫(T/2 − t)aₓ(t)dt. The greatest weight is at the two ends. Let r be the time to the nearer end. Bound the absolute weight |T/2 − t| by T/2 − q + max(0,q − r) with q = U/(2A) + L. Integrate the positive part using the acceleration envelope and the constant part using U. Extending the positive-part integral on each side to q only increases the bound. If q &lt; δ, extending the subtracted deficit integral to δ also gives an upper bound since the added terms have negative weight.</p>
+<div class="formula">d ≤ UT/2 − U²/(4A) − LU + B</div>
+<p>By the triangle inequality, V = ∫F/m dt ≥ √[U² + (gT − s)²]. Substitute the lower bound on T. Write S = d − B, c = g/(2A) and K = 2gL − s. Applying the arithmetic–geometric mean inequality to the square and cross terms gives</p>
+<div class="formula">V ≥ b(d) = √[4g(√(1+c²)+c) S + 4K √(2gcS) + K²]</div>
+<p>This increasing concave bound is smallest for a split with as many minimum-length legs as possible. Extra splits only raise it since b(50) &lt; 2b(25). For any two or more legs spanning 1 km, the total is at least b(25) + b(975) = 103.89 m/s, equivalent to 11.753 kg. The independently integrated 80 m single flight uses 11.336 kg. This comparison needs neither equal legs nor global optimality of the computed single flight.</p>
+</details>
+<details><summary>Vehicle, numerical method and limitations</summary>
+<p>The MoonFall example uses 250 kg at launch, 212.5 kg dry, 1,200 N maximum thrust along body +Z, 220 s specific impulse, ±20 N·m pitch torque and 60 kg·m² rotational inertia. Every hop begins at rest. Ground leveling and settling use zero modeled fuel. Inertia is fixed. Time is airborne time and excludes the simulator’s 2.4 s settling per stop.</p>
+<div class="formula">x″ = F sin θ / m &nbsp;·&nbsp; z″ = F cos θ / m − g<br>m′ = −F/(Isp g₀) &nbsp;·&nbsp; θ″ = τ/J</div>
+<p>The first section minimizes propellant leg by leg with CasADi and IPOPT. Thrust can vary between zero and full power, including near the ceiling. Each leg uses 320 constant-control intervals and five-point quadrature. A separate DOP853 propagation checks the endpoint, height, pitch, fuel and foot clearance. For the 80 m single flight, refinement from 160 to 320 intervals changed fuel by less than 0.005 kg.</p>
+<p>The trial family bounds pitch to the full-thrust lift cone, limits pitch rate to 1 rad/s, requires at least 55% power in the first and last interval and imposes one ascent and descent at the mesh nodes. These extra numerical restrictions can raise the calculated costs. The model omits throttle lag, minimum impulse, fuel for attitude control, terrain errors and tracking error. Results are local trajectory estimates for analysis.</p>
+<p>The custom calculator extends the project’s JavaScript solver. In a boost–coast–brake arc with net vertical acceleration nonnegative on powered segments, the peak occurs in coast. It enforces z at cutoff + v<sub>z</sub>²/(2g) ≤ H and verifies the propagated apex, torque and sampled foot clearance. No waypoint-order search is implied.</p>
+<a class="link" href="MoonFall-ceiling.py" download>Save the variable-thrust Python solver ↓</a>
+<div class="code">python -m pip install numpy scipy casadi
+python MoonFall-ceiling.py --distance 1000 --ceiling 80 --compare 4 --output path.csv
+python MoonFall-ceiling.py --distance 1000 --gsd-cm 10 --margin 2</div>
+</details>
+<details><summary>Using a DEM for real route selection</summary>
+<p>Project the camera centre onto the terrain at every instant. With terrain elevation Z, use h(t) = z<sub>camera</sub>(t) − Z(x<sub>camera</sub>(t),y<sub>camera</sub>(t)). Enforce both the sensor ceiling and clearance for every vehicle contact along the trajectory. Check the footprint on slopes and use a margin for DEM uncertainty and control error.</p>
+<p>Connect candidate landing sites with feasible trajectories. Keep cost labels for arrival mass, hop count and any time or coverage constraints. For each transition solve with the actual departing mass and the local DEM, then propagate the resulting mass to the next site. Keep alternative mass labels where thrust or attitude limits change feasibility. Pick the destination path with most propellant left. Replan from each measured touchdown. Use only the imaging intervals if uninterrupted sensing is unnecessary.</p>
+</details></section>
+<footer><div class="over">Sources &amp; reproducibility</div><p><a target="_blank" rel="noopener" href="https://github.com/PastorD/moonfall-drone-models/tree/6ea4cdc81926f45a340cae1b47cc9391592e445f/web/site">MoonFall model and solver · 6ea4cdc</a> · <a target="_blank" rel="noopener" href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/ideal-rocket-equation/">NASA Glenn rocket equation</a> · <a target="_blank" rel="noopener" href="https://support.pix4d.com/hc/en-us/articles/202557469">Pix4D ground sampling geometry</a></p><p>Independent simulation study. Heights in the level-ground plots are measured from the initial body position. Calculations run locally. The 1 km variable-thrust cases use precomputed trajectories.</p>
+<details><summary>Code license</summary><div id="license">MIT License — newly written code and documentation only
+
+Copyright (c) 2026 MoonFall drone models contributors
+Copyright (c) 2026 PROMISE reconstruction contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the &quot;Software&quot;), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+NASA source and derived visualization assets are excluded; see NOTICE.md.
+</div></details></footer>
+</main>
+<script type="module" src="analysis.js"></script>
+</body></html>

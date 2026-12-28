@@ -29,7 +29,7 @@ body:not(.viewer) .site-header {position:sticky;top:0}
 .brand {font-weight:700;letter-spacing:.08em;font-size:19px;white-space:nowrap}
 .brand svg {margin-right:12px;color:var(--accent);width:38px}
 .brand span {font-weight:400;margin-left:7px;font-size:15px;color:var(--muted);letter-spacing:.08em}
-.site-header nav {height:100%;gap:clamp(20px,2.7vw,46px)}
+.site-header nav {height:100%;gap:clamp(14px,2.1vw,38px)}
 .site-header nav a {height:100%;font-size:15px;color:#b2bcc8;font-weight:500;white-space:nowrap;border-block:3px solid transparent}
 .site-header nav a[aria-current=page] {color:var(--ink);border-bottom-color:var(--accent)}
 .github {margin-left:auto;gap:6px;font-size:14px;font-weight:600}
@@ -46,7 +46,16 @@ body:not(.viewer) .site-header {position:sticky;top:0}
   .brand svg {width:33px;margin-right:8px}
   .brand span {display:inline;font-size:13px}
   .site-header nav {order:3;height:44px;justify-content:space-between;width:100%;gap:4px}
-  .site-header nav a {font-size:clamp(11.5px,3.45vw,14px)}
+  .site-header nav a {font-size:clamp(11px,3.12vw,14px)}
+}
+@media(min-width:761px) and (max-width:865px) {
+  .site-header nav a{font-size:13px}
+  .site-header{gap:16px;padding-inline:12px}
+  .brand{font-size:16px}
+}
+@media(max-width:365px) {
+  .site-header{padding-inline:7px}
+  .site-header nav{gap:3px;letter-spacing:-.03em}
 }
 @media print {
   .site-header {display:none}
