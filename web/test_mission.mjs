@@ -2,6 +2,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {PerspectiveCamera,Vector3} from 'three';
+import {routeFrame} from '../.build-pages/camera.js';
+import {trace} from '../.build-pages/charts.js';
 import {decodeDEM,project,inverse,loadSite,sites,sampler,validSite} from '../.build-pages/polar.js';
 import {makeSurface} from '../.build-pages/surface.js';
 import {newPlan,planRoute,replanRemaining,dryMass,nearby} from '../.build-pages/plan.js';
@@ -15,6 +18,45 @@ const file=name=>readFileSync(new URL('../.build-pages/'+name,import.meta.url));
 const near=(x,y,tol=1e-6)=>assert(Math.abs(x-y)<=tol,x+' != '+y);
 const tile=async name=>decodeDEM(new Response(file('polar/'+name+'.dem')),name==='overview'?950:1520);
 const v=JSON.parse(file('vehicle.json')),xml=file('flight.xml').toString();
+
+function checkRouteView(legs){
+  // Verify the actual projected samples on wide and narrow screens, with
+  // space left above and below for the flight instruments.
+  for(const aspect of [.85,2.1]){
+    const camera=new PerspectiveCamera(38,aspect,.075,100000);
+    const {target,offset}=routeFrame(legs,aspect,camera.fov,.48,v.com);
+    camera.up.set(0,0,1);camera.position.fromArray(offset).add(new Vector3(...target));
+    camera.lookAt(...target);camera.updateMatrixWorld();
+    for(const l of legs)for(const p of l.samples){
+      const q=new Vector3(l.x0+l.u*p.x,l.y0+l.v*p.x,l.z0+v.com+p.z).project(camera);
+      assert(Math.abs(q.x)<=.841&&Math.abs(q.y)<=.481&&Math.abs(q.z)<1);
+    }
+  }
+  // A missing selection is normal while placing another target. The
+  // verified arcs must still be drawn, even when only one is solved.
+  for(const plan of [...legs,undefined]){
+    const lines=[],labels=[];
+    let path;
+    const ctx={
+      beginPath(){path=[]},moveTo(x,y){path.push([x,y])},lineTo(x,y){path.push([x,y])},
+      setLineDash(){},arc(){},fill(){},
+      save(){},restore(){},fillRect(){},fillText(n){labels.push(n)},
+      stroke(){if(path.length)lines.push({path,width:this.lineWidth})}
+    };
+    trace(ctx,p=>[p.x,p.y,true],{stage:'done',plan,x:0,y:0,z:v.com},[],new Vector3(),50,legs,true);
+    const others=legs.filter(l=>l!==plan);
+    assert.deepEqual(labels,others.map(l=>legs.indexOf(l)+1));
+    // Each arc/phase has a contrasting outline followed by its visible line.
+    const visible=lines.filter((_,i)=>i%2);
+    assert.equal(visible.length,others.length+(plan?3:0));
+    others.forEach((l,i)=>{
+      const {path,width}=visible[i];
+      assert.equal(path.length,l.samples.length);
+      near(path[0][0],l.x0);near(path[0][1],l.y0);
+      if(plan)assert(width<visible.at(-1).width);
+    });
+  }
+}
 const hash=createHash('sha256');
 for(let j=0;j<5;j++){
   const tiles=await Promise.all([0,1,2,3,4].map(i=>tile(i+'-'+j)));
@@ -119,6 +161,8 @@ for(const idx of [3,4,5]){
     }
     const initial=planRoute(s,v,path);
     assert.equal(initial.error,null);
+    checkRouteView(initial.legs.slice(0,1));
+    checkRouteView(initial.legs);
     near(initial.fuel+initial.reserve,37.5);
     near(initial.distance,Math.hypot(150,60)+Math.hypot(230,25)+Math.hypot(80,85));
     near(initial.legs[1].M,v.mass-initial.legs[0].mp);

@@ -31,10 +31,9 @@ export function missionEditor(site,surface,vehicle,sim,plot,initial,update){
     q.set('view','mujoco');q.set('lat',place.latitude);q.set('lon',place.longitude);
     q.set('route',targets.map(x=>x.join(',')).join('~'));q.set('sink',sink());
     q.delete('atlas');
-    if($('angle').value==='Route')q.set('camera','route');
-    else if($('angle').value==='Downward')q.set('camera','down');
-    else if($('angle').value==='Body down')q.set('camera','body');
-    else q.delete('camera');
+    const camera=$('angle').value;
+    if(camera==='Follow'&&targets.length===1)q.delete('camera');
+    else q.set('camera',camera==='Downward'?'down':camera==='Body down'?'body':camera.toLowerCase());
     return u.href;
   }
   setupAtlas(site,place=>location.assign(urlFor(place)));
@@ -172,6 +171,7 @@ export function missionEditor(site,surface,vehicle,sim,plot,initial,update){
     render();return false;
   }
   return {select,reset,begin,arrive,logs,targets,
+    get planningHops(){return targets.length+Number(adding)},
     get index(){return index},get legs(){return route.legs},get blocked(){return adding||pending},
     get preview(){return ready()?route.legs[adding?targets.length:index]:sim.state().plan},
     get reason(){return stopReason}};

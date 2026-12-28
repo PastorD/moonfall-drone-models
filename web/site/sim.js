@@ -5,7 +5,7 @@ import {loadSite} from './polar.js';
 import {coord} from './atlas.js';
 import {createFlight} from './flight.js';
 import {makeMoon} from './moon.js';
-import {setDownCamera} from './camera.js';
+import {setDownCamera,routeFrame} from './camera.js';
 import {instruments,trace,downSight} from './charts.js';
 
 const $=id=>document.getElementById(id);
@@ -26,24 +26,29 @@ export async function mount(view,drone,vehicle) {
   const sim=createFlight(mj,xml,surface,vehicle);
   const plot=instruments(surface,site,vehicle,sim,(e,n)=>mission.select(e,n));
   const pressed=new Set(),point=new T.Vector3(),prior=new T.Vector3();
-  const cameraModes=['Follow','Chase','Route','Overhead','Downward','Body down'];
-  for(const name of cameraModes)$('angle').add(new Option(name,name));
-  const preset=new URLSearchParams(location.search).get('camera');
-  if(preset==='down'||preset==='body')$('angle').value=preset==='down'?'Downward':'Body down';
-  if(preset==='route')$('angle').value='Route';
+  const cameraModes={follow:'Follow',chase:'Chase',route:'Route',overhead:'Overhead',down:'Downward',body:'Body down'};
+  for(const name of Object.values(cameraModes))$('angle').add(new Option(name,name));
+  const preset=query.get('camera');
+  let automaticCamera=!Object.hasOwn(cameraModes,preset),framedLegs;
+  if(!automaticCamera)$('angle').value=cameraModes[preset];
   const onboard=()=>['Downward','Body down'].includes($('angle').value);
   let mode='auto',power,paused=false,acc=0,last=0;
   let previousState='ready',lastHud=-1;
   const mission=missionEditor(site,surface,vehicle,sim,plot,initial,()=>{
-    if(['Chase','Route'].includes($('angle').value))cameraReset();
+    const previous=$('angle').value;
+    if(automaticCamera)$('angle').value=mission.planningHops>1?'Route':'Follow';
+    const current=$('angle').value;
+    // Selecting a different hop should change its emphasis without losing
+    // a user's orbit or zoom. Reframe when the actual route changes.
+    if(previous!==current||current==='Chase'||(current==='Route'&&framedLegs!==mission.legs))cameraReset();
     refresh();drawHud(sim.state());
   });
   function cameraReset(){
     const plan=mission.preview;
-    const a=plan?.u??1,b=plan?.v??0,D=plan?.D??100;
+    const a=plan?.u??1,b=plan?.v??0;
     const pos=pivot.position,down=onboard();
     camera.fov=down?66:38;
-    camera.near=down ? .018 : $('angle').value==='Route' ? Math.max(.075,D/4000) : .075;
+    camera.near=down ? .018 : .075;
     camera.updateProjectionMatrix();
     controls.enabled=!down;
     pivot.visible=!down;
@@ -51,24 +56,24 @@ export async function mount(view,drone,vehicle) {
     $('angle').title=down?($('angle').value==='Downward'?'Stabilized, north up':'Fixed to the drone, looking along body −Z'):'View angle';
     if(down){dirty();return}
     if($('angle').value==='Route'){
-      const legs=mission.legs;
-      if(legs.length>1){
-        const xs=[0,...legs.map(p=>p.east)],ys=[0,...legs.map(p=>p.north)];
-        const bounds=a=>[Math.min(...a),Math.max(...a)];
-        const [l,r]=bounds(xs),[lo,hi]=bounds(ys);
-        const bottom=Math.min(0,...legs.map(p=>p.z0+p.dz)),top=Math.max(...legs.map(p=>p.z0+p.maxZ));
-        const d=Math.max((r-l)/camera.aspect,hi-lo,top-bottom)*1.8;
-        view.orient(0,-d*.76,d*.76,new T.Vector3((r+l)/2,(lo+hi)/2,(top+bottom)/2));
-      }else{
-        const d=(.88/Math.min(1,camera.aspect)+.43)*D;
-        view.orient(d*b,-d*a,d*.42,new T.Vector3((plan?.x0??0)+D*a/2,(plan?.y0??0)+D*b/2,plan?plan.z0+plan.maxZ*.45:0));
-      }
+      framedLegs=mission.legs;
+      if(framedLegs.length){
+        const hud=$('flightHud'),height=$('viewport').clientHeight;
+        const margin=Math.max(hud.offsetTop+hud.offsetHeight+12,height-$('fbar').offsetTop+12);
+        const vertical=Math.max(.35,Math.min(.78,1-2*margin/height));
+        const frame=routeFrame(framedLegs,camera.aspect,camera.fov,vertical,vehicle.com);
+        view.orient(...frame.offset,new T.Vector3(...frame.target));
+      }else view.orient(0,-110,50);
     }else if($('angle').value==='Chase')view.orient(-4.4*a+1.6*b,-4.4*b-1.6*a,2.2);
     else if($('angle').value==='Overhead')view.orient(0,-.015,15);
     else view.orient(3.94,1.34,1.47);
     prior.copy(pos);
   }
-  $('angle').onchange=$('center').onclick=cameraReset;
+  $('angle').onchange=()=>{automaticCamera=false;cameraReset()};
+  $('center').onclick=cameraReset;
+  new ResizeObserver(()=>{
+    if($('angle').value==='Route')cameraReset();
+  }).observe($('viewport'));
   $('show-path').onchange=dirty;
   function sunlight(){
     const h=$('hour').valueAsNumber,s=moon.illuminate(h,$('fill').checked);
@@ -214,8 +219,8 @@ export async function mount(view,drone,vehicle) {
     const s=sim.state();
     if(s.stage==='ready')s.plan=mission.preview;
     if(onboard())return downSight(ctx,project,w,h,s,surface,point,$('show-path').checked);
-    if($('show-path').checked)trace(ctx,project,s,sim.history,point,camera.position.distanceTo(pivot.position),
-      $('angle').value==='Route'?mission.legs:[]);
+    if($('show-path').checked)trace(ctx,project,s,sim.history,point,
+      camera.position.distanceTo(pivot.position),mission.legs,$('angle').value==='Route');
   };
   function frame(now){
     const start=sim.state();
@@ -244,6 +249,10 @@ export async function mount(view,drone,vehicle) {
           camera.position.add(point.subVectors(pos,prior));
           controls.target.copy(pos);
           camera.position.z=Math.max(camera.position.z,surface.height(camera.position.x,camera.position.y)+.3);
+        }else{
+          // Retain depth precision across kilometre-scale routes as well as close zoom.
+          const near=Math.max(.075,camera.position.distanceTo(controls.target)/6000);
+          if(camera.near!==near){camera.near=near;camera.updateProjectionMatrix()}
         }
         controls.update();
       }

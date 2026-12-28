@@ -12,7 +12,7 @@ if(['optimizer','analysis','docs'].includes(page)){
 }else {
   const sim=page==='mujoco';
   document.body.classList.toggle('flight',sim);
-  if(sim)document.title='Lunar Hoper · MuJoCo flight';
+  if(sim)document.title='Lunar Hoper · Simulation';
   init(sim).catch(e=>{console.error(e);$('loading').hidden=false;$('loading').textContent='Could not load the simulation. '+e.message+' · Serve this folder over HTTP.'});
 }
 

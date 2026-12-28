@@ -55,27 +55,44 @@ export function instruments(surface,site,vehicle,sim,select) {
   }
   return {paint,setRoute};
 }
-export function trace(ctx,project,s,history,point,distance,legs=[]) {
+export function trace(ctx,project,s,history,point,distance,legs=[],overview=false) {
   const p=s.plan;
-  if(!p)return;
   const world=(x,y,z)=>{
     if(distance<18 && Math.hypot(x-s.x,y-s.y,z+.57-s.z)<1.02)return [0,0,false];
     return project(point.set(x,y,z+.57));
   };
-  if(legs.length>1){
-    for(const leg of legs){
-      if(leg===p)continue;
-      const arc=leg.samples.map(o=>world(leg.x0+o.x*leg.u,leg.y0+o.x*leg.v,leg.z0+o.z));
-      stroke(ctx,arc,'#10151b99',3.4);stroke(ctx,arc,'#d7eaffbb',1.7,[5,4]);
+  // The selected leg is temporarily absent while placing a new target
+  // or correcting a rejected hop. Keep the verified part of the route.
+  const labels=[];
+  for(const [i,leg] of legs.entries()){
+    if(leg===p)continue;
+    const arc=leg.samples.map(o=>world(leg.x0+o.x*leg.u,leg.y0+o.x*leg.v,leg.z0+o.z));
+    stroke(ctx,arc,'#07111ccc',2.9);
+    stroke(ctx,arc,'#c7e6ffeb',1.35);
+    const [x,y,visible]=arc.at(-1);
+    if(visible){dot(ctx,x,y,4,'#0c1826');dot(ctx,x,y,2.5,'#c7e6ff')}
+    // Outbound and return paths can coincide. Tag each one partway
+    // from its own start without shifting the projected trajectory.
+    if(overview&&arc[0][2]&&visible){
+      const [a,b]=arc[0];
+      const [u,v,ok]=arc[leg.samples.findIndex(o=>o.x>=.35*leg.D)];
+      if(ok&&Math.hypot(u-a,v-b)>26&&Math.hypot(u-x,v-y)>26&&
+        !labels.some(l=>Math.hypot(l.x-u,l.y-v)<24))labels.push({x:u,y:v,n:i+1});
     }
   }
-  for(let i=0;i<3;i++){
+  if(p)for(let i=0;i<3;i++){
     const list=p.samples.filter(o=>o.ph===i);
     list.push(p.state([p.t1,p.t2,p.dur][i]));
     const points=list.map(a=>world(p.x0+a.x*p.u,p.y0+a.x*p.v,p.z0+a.z));
-    stroke(ctx,points,'#0007',4);stroke(ctx,points,phase[i],2.2,i===1?[6,5]:[]);
+    stroke(ctx,points,'#07111cc9',4.4);stroke(ctx,points,phase[i],2.6,i===1?[7,4]:[]);
   }
-  stroke(ctx,history.map(a=>world(a[1],a[2],a[3])),'#fff8',1.8);
+  if(p)stroke(ctx,history.map(a=>world(a[1],a[2],a[3])),'#fff8',1.8);
+  for(const {x,y,n} of labels){
+    ctx.save();ctx.font='bold 11px Plex, monospace';ctx.textAlign='center';
+    ctx.fillStyle='#c7e6ff';ctx.fillRect(x-.65,y-10,1.3,10);
+    dot(ctx,x,y-17,10,'#101d2c');dot(ctx,x,y-17,8.5,'#c7e6ff');
+    ctx.fillStyle='#101d2c';ctx.fillText(n,x,y-13.5);ctx.restore();
+  }
   if(distance>=18){
     const [a,b,ok]=project(point.set(s.x,s.y,s.z));
     if(ok){
@@ -83,11 +100,16 @@ export function trace(ctx,project,s,history,point,distance,legs=[]) {
       dot(ctx,a,b,3,'#60fff1');
     }
   }
+  if(!p)return;
   const [x,y,visible]=world(p.east,p.north,p.z0+p.dz);
-  if(visible && s.stage!=='done' && Math.hypot(s.x-p.east,s.y-p.north)>2) {
+  if(visible && s.stage!=='done' && (s.stage==='ready'||Math.hypot(s.x-p.east,s.y-p.north)>2)) {
     ctx.lineWidth=1.8;dot(ctx,x,y,10,'#ffb073',true);dot(ctx,x,y,3,'#ffb073');
-    ctx.font='12px Plex, monospace';ctx.fillStyle='#16202bdd';ctx.fillRect(x-35,y-33,70,19);
-    ctx.fillStyle='#ffbd7d';ctx.fillText('TARGET',x-21,y-20);
+    const label=legs.length>1?'H'+(legs.indexOf(p)+1)+' TARGET':'TARGET';
+    ctx.save();ctx.font='12px Plex, monospace';ctx.textAlign='center';
+    const width=ctx.measureText(label).width+16;
+    const top=overview?15:-35;
+    ctx.fillStyle='#16202bdd';ctx.fillRect(x-width/2,y+top,width,19);
+    ctx.fillStyle='#ffbd7d';ctx.fillText(label,x,y+top+13);ctx.restore();
   }
 }
 
