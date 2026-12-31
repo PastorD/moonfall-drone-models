@@ -429,19 +429,15 @@ dialog summary{color:#93cfeb;margin-top:12px}dialog details p{font-size:.94rem;p
 <script type="module">
 'use strict';
 import {solveFlight} from './solver.js';
+import {craft,vehicleFields,readSettings} from './parameters.js';
 const G=1.62,G0=9.80665,RAD=180/Math.PI,clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const $=id=>document.getElementById(id),put=(id,t)=>$(id).textContent=t,html=(id,t)=>$(id).innerHTML=t;
 const color=['#ffa855','#57d8e7','#bb9bff','#6cdeb0'],phaseNames=['Boost','Coast','Brake','Landed'];
-const baseParams={D:1000,F:1200,M:250,p:15,I:220,Q:20,J:60,mode0:"fixed",mode1:"fixed",pitch0:0,pitch1:0};
+const baseParams={D:1000,...craft};
 const examples={short:{D:150,F:1600},low:{F:540},tight:{D:3000,p:4}};
 const fields=[
  ['D','Target distance','m',25,16000,5,2,'Horizontal displacement from liftoff to touchdown'],
- ['F','Max thrust','N',50,5000,5,1.45,'Maximum combined thrust along body +Z'],
- ['M','Wet mass','kg',20,1000,1,1.45,'Vehicle mass including all propellant at the start of the hop'],
- ['p','Propellant fraction','%',0,80,.1,1,'Usable propellant as a percentage of wet mass'],
- ['I','Specific impulse','s',80,450,1,1,'Vacuum specific impulse, in seconds'],
- ['Q','Max torque','N·m',0,200,.1,2,'Symmetric pitch torque limit, also available while coasting'],
- ['J','Pitch inertia','kg·m²',1,500,1,1.8,'Moment of inertia around the pitch axis']
+ ...vehicleFields
 ];
 let P={...baseParams},S,check,graph,profile,moment,elapsed=0,playing=false,lastTick=0,frameID,unitAspect=false;
 const names=['Boost','Coast','Brake'];
@@ -887,8 +883,11 @@ $('download').onclick=()=>{
   const url=URL.createObjectURL(new Blob([samples.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'}));
   const a=document.createElement('a');a.href=url;a.download='MoonFall-'+P.D+'m-pitch.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
 };
-const inputDistance=Number(new URLSearchParams(location.search).get('distance'));
-reset(inputDistance>=25 && inputDistance<=16000 ? {D:inputDistance} : {});
+const params=new URLSearchParams(location.search),inputDistance=Number(params.get('distance'));
+const linked=readSettings(params);
+const preset=Object.fromEntries(Object.keys(craft).map(k=>[k,linked[k]]));
+if(inputDistance>=25 && inputDistance<=16000)preset.D=inputDistance;
+reset(preset);
 let resizeID;const reflow=()=>{cancelAnimationFrame(resizeID);resizeID=requestAnimationFrame(repaint)};
 if('ResizeObserver' in window){const obs=new ResizeObserver(reflow);obs.observe($('path'));obs.observe($('profile'));obs.observe($('torquePlot'))}
 else window.addEventListener('resize',reflow);

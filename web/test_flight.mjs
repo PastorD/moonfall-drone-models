@@ -5,7 +5,9 @@ import load from '../.build-pages/vendor/mujoco.js';
 import {makeSurface,range} from '../.build-pages/surface.js';
 import {partition,tileData} from '../.build-pages/tiles.js';
 import {sunPosition} from '../.build-pages/solar.js';
-import {craft,newPlan} from '../.build-pages/plan.js';
+import {craft,newPlan,planRoute,replanRemaining} from '../.build-pages/plan.js';
+import {configure,defaults,dryMass,maxRise,readSettings,writeSettings} from '../.build-pages/parameters.js';
+import {fuelDistance} from '../.build-pages/reach.js';
 import {solveFlight} from '../.build-pages/solver.js';
 import {createFlight} from '../.build-pages/flight.js';
 
@@ -17,7 +19,7 @@ function fly(input,limit=52000) {
   while(!sim.state().summary && --limit) {
     sim.step(input);
     const a=sim.state();
-    assert(a.throttle>=0 && a.throttle<=craft.F && Math.hypot(...a.command)<=craft.Q+1e-8);
+    assert(a.throttle>=0 && a.throttle<=(v.settings??craft).F && Math.hypot(...a.command)<=(v.settings??craft).Q+1e-8);
     assert(a.prop>=-1e-8);
   }
   assert(limit>0,'Flight timed out');
@@ -82,6 +84,70 @@ try {
   const missed=fly({cut:true});
   assert(missed.why==='No liftoff' && !missed.success && missed.miss===null);
   console.log('Terrain, solar angle, optimizer, takeover, manual control and unplanned flight tests passed.');
+
+  // Reuse a single MuJoCo instance across edits, including an Isp-only
+  // change that leaves the departure coordinates and wet mass untouched.
+  const path=[[150,60],[-80,85],[0,0]];
+  const base=planRoute(s,v,path);
+  configure(v,{I:120});
+  const low=planRoute(s,v,path,.35,{},base.legs);
+  assert(!low.error&&low.legs[0]!==base.legs[0]);
+  assert(low.fuel>base.fuel*1.7);
+  near(fuelDistance(v,v.mass,.35),4213,3);
+  configure(v,{I:330});
+  const high=planRoute(s,v,path,.35,{},low.legs);
+  assert(!high.error&&high.fuel<base.fuel*.7);
+  near(high.legs[1].M,250-high.legs[0].mp);
+  near(high.reserve,37.5-high.fuel);
+  for(const plan of [low,high]){
+    configure(v,plan.legs[0].settings);sim.reset(plan.legs[0]);assert(sim.start('auto'));
+    const r=fly();
+    assert(r.success);near(r.used,r.reference,.01);
+    const next=replanRemaining(s,v,path.slice(1),.35,sim.state());
+    assert(!next.error);near(next.legs[0].M,250-r.used);
+    near(next.legs[0].I,v.settings.I);near(next.reserve,37.5-r.used-next.fuel);
+  }
+  const custom={...defaults,M:320,p:22,F:1900,I:310,J:88,Q:42,sink:.42,pitch0:5,pitch1:-3};
+  const link=writeSettings(new URLSearchParams('route=150,60&isp=100'),custom);
+  assert.deepEqual(readSettings(link),custom);
+  assert.equal(writeSettings(link,defaults).toString(),'route=150%2C60');
+  assert.deepEqual(readSettings(new URLSearchParams('isp=0&mass=-1&fuel=NaN&mode1=bad&sink=3&pix=12.4')),defaults);
+  configure(v,custom);
+  const tilted=newPlan(s,v,150,60);
+  assert(!tilted.error,tilted.error);near(tilted.terminalVz,-.42);near(tilted.end.theta,-3);
+  near(dryMass(v),249.6);sim.reset(tilted);near(sim.state().tilt,5);near(sim.state().prop,70.4);
+  assert.deepEqual(Array.from(sim.model.actuator_ctrlrange),[0,1900,-42,42,-42,42,-42,42]);
+  near(sim.model.body_inertia[3],88);near(sim.model.body_inertia[4],88);near(sim.model.body_inertia[5],105.6);
+  assert(sim.start('auto'));
+  const result=fly();assert(result.success,JSON.stringify(result));near(result.impactTilt,3,.1);
+  near(result.used,tilted.mp,.02);near(result.speed,-.42,.15);
+  sim.reset(tilted);assert(sim.start('manual'));
+  for(let i=0;i<240;i++)sim.step({power:.75,east:1});
+  near(sim.state().throttle,.75*1900);near(sim.state().used,.75*1900/(9.80665*310));
+  assert(Math.hypot(...sim.state().command)<=42+1e-8);
+  configure(v,{mode0:'limit',pitch0:8,mode1:'limit',pitch1:4});
+  const limited=newPlan(s,v,150,60);
+  assert(Math.abs(limited.start.theta)<=8.00001&&Math.abs(limited.end.theta)<=4.00001);
+  configure(v,{mode0:'free',mode1:'free'});
+  const free=newPlan(s,v,150,60);
+  assert(free.mp<limited.mp&&Math.abs(free.start.theta)>8);
+  configure(v,{heightMode:'rise',H:60});
+  const capped=newPlan(s,v,150,60);
+  near(capped.maxZ,60,.001);assert(capped.mp>base.legs[0].mp);
+  configure(v,{heightMode:'sensor',gsd:9});
+  near(maxRise(v.settings,v.com),72.267,.01);
+  const imaging=planRoute(s,v,path);
+  assert.equal(imaging.legs.length,1);assert.match(imaging.error,/Camera resolution/);
+  configure(v,{heightMode:'sensor',pix:2000,fov:72,margin:4});
+  sim.reset();near(sim.model.cam_fovy[0],72);
+  for(const [cfg,issue] of [[{F:120},/thrust/i],[{p:0},/propellant/],[{Q:0},/torque/],[{heightMode:'rise',H:2},/Height/]]){
+    configure(v,cfg);assert.match(newPlan(s,v,150,60).error,issue);
+    sim.reset();sim.start('manual');sim.step({power:1,north:1});
+    assert(sim.state().command.every(Number.isFinite));
+    if(!v.settings.p)near(sim.state().throttle,0);
+  }
+  configure(v,defaults);sim.reset();near(sim.state().prop,37.5);near(sim.model.cam_fovy[0],66);
+  console.log('Verified custom vehicle settings, shared links, Isp, attitude, camera ceilings, reach and fuel carryover.');
 } finally {sim.destroy()}
 
 if(process.argv.includes('--extended'))await import('./test_mission.mjs');

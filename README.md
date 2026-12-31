@@ -13,24 +13,41 @@ Use **Lunar Hoper** to explore a three-legged MoonFall lunar drone, plan a serie
 1. Open **Site map** in **Simulation**. Tap the shaded relief, choose a landmark, or enter latitude in degrees south and longitude in degrees east (negative west). Zoom around the marker to refine its position. The overview has 0° longitude at the top. At 16× and above it displays the local 80 m grid. **Set launch site** loads the new terrain and checks the same waypoint offsets again.
 2. Tap the local map to move the highlighted target. Press **+ Add hop**, then tap to place the next target. **Return home** appends the launch pad. The local map is north up and all east and north inputs are in metres from the original pad. Each hop spans 25 m to 16 km. All stops must lie inside the mapped 16 km radius around the pad. A route can have up to 12 hops.
 3. Select a numbered row to inspect or edit that hop. Use **×** to remove a stop. If the terrain check fails, **Find nearby target** searches for an alternative within about 33 m. The optimizer checks the route in the chosen order, marks the first infeasible leg and blocks automatic launch until it passes.
-4. Review the total airborne time, range, planned fuel and reserve. The camera switches to **Route** when you add a second hop unless you already chose a view. Select **Route** in the upper left to fit the whole plan at any time. **Copy link** saves the launch coordinates, ordered targets and touchdown speed in a URL. Press **Fly** to start. An unsuccessful landing, a failed replan or a manual takeover ends the sequence at that stop.
-5. The report lists each result, landing error and fuel burn, followed by totals and last-hop telemetry. **Export CSV** includes mission and per-hop time, position in the original site frame, controls, reference, remaining fuel and launch coordinates.
+4. Review the total airborne time, range, planned fuel and reserve. The camera switches to **Route** when you add a second hop unless you already chose a view. Select **Route** in the upper left to fit the whole plan at any time. **Copy link** saves the launch coordinates, ordered targets, camera and flight settings in a URL. Press **Fly** to start. An unsuccessful landing, a failed replan or a manual takeover ends the sequence at that stop.
+5. The report lists each result, landing error and fuel burn, followed by totals and last-hop telemetry. **Export CSV** includes mission and per-hop time, position in the original site frame, controls, reference, remaining fuel, launch coordinates and the applied flight settings.
 
-Each hop is optimized separately. The initial budget subtracts predicted propellant after each leg, keeping dry mass fixed at 212.5 kg. After 2.4 s of settling at a successful stop, the simulator replans the remaining legs from the measured horizontal position and unburned propellant. It assumes ideal strut leveling at rest, upright with 2 cm of clearance over the highest foot on unprepared ground. This short preparation costs no modeled propellant or time. Only **Reset** starts a fresh mission with a full tank.
+Each hop is optimized separately. The initial budget subtracts predicted propellant after each leg, keeping dry mass fixed at wet mass minus initial propellant (212.5 kg by default). After 2.4 s of settling at a successful stop, the simulator replans the remaining legs from the measured horizontal position and unburned propellant. It assumes ideal repositioning at rest to the next takeoff pitch, with 2 cm of clearance above unprepared ground. This short preparation costs no modeled propellant or time. Only **Reset** starts a fresh mission with a full tank.
 
 With **Show trajectory** enabled, the four external cameras draw the selected hop in boost, coast and brake colours. Thinner light blue lines show the other solved hops. In **Route**, numbers on those lines match the hop list. Click a numbered row to change the highlight. While placing a new target, the existing arcs remain visible. The two onboard views keep their camera reticle and target marker.
+
+## Change flight settings
+
+Open [Simulation → Flight settings](https://pastord.github.io/moonfall-drone-models/?view=mujoco&settings=1) before launch. The panel shows usable fuel, dry mass, lunar thrust-to-weight ratio and angular acceleration as you edit. **Apply & replan** keeps the waypoints, recalculates each leg and refreshes the map. **Cancel** discards your edits. During or after a flight, use **Reset** to return to the pad with the same settings. To recover the example vehicle, select **Restore defaults** and apply.
+
+| Control | Effect |
+| --- | --- |
+| Wet mass and propellant fraction | Set initial mass and usable fuel. Later hops carry the measured reserve. |
+| Max thrust and specific impulse (Isp) | Set the engine limit and fuel flow in automatic and manual flight. |
+| Max torque and pitch inertia | Limit the total body torque and set roll and pitch inertia. Yaw inertia stays at 1.2 times pitch inertia. |
+| Takeoff and landing pitch | Fix a signed angle, allow a symmetric ± limit, or let the solver choose. Positive pitch points toward the target. Free pitch can exceed the 15° soft landing threshold. |
+| Touchdown speed | Set the planned downward speed from 0.05 to 0.95 m/s. |
+| Height limit | Leave it off, set a maximum rise above each takeoff, or derive it from target cm/pixel, vertical pixels, vertical field of view and margin. |
+
+**Distance** in the hop planner moves the selected target along the current bearing. For a new blank target the direction is east. East and north remain relative to the original launch site.
+
+Camera mode uses the stabilized downward view and the same sampling calculation as **Analysis**. The planner reserves 0.57 m for the vehicle plus your margin and checks the predicted camera height above sampled terrain along the arc. A depression can rule out a hop that would fit on level ground. The limit applies to the planned trajectory. Tracking error and manual controls can take the vehicle outside it.
 
 ## Fly a hop
 
 1. Open **Simulation**. Click the landing map to compute a trajectory. You can also enter east and north offsets in metres and press **Plan hop**. The first example flies 150 m east and 60 m north. Select **Full** to see the entire 16 km radius. Drag the map to pan or use the crosshair to return to the active hop.
-2. Check the terrain profile. Orange is full thrust during boost, dashed cyan is ballistic coast and violet is the braking burn. Adjust **Touchdown speed** to request a descent of 0.20, 0.35 or 0.60 m/s. If the terrain is too rough, try a nearby point.
+2. Check the terrain profile. Orange is full thrust during boost, dashed cyan is ballistic coast and violet is the braking burn. Adjust **Touchdown speed** in **Flight settings** to change the default 0.35 m/s descent. If the terrain is too rough, try a nearby point.
 3. Press **Fly trajectory**. Use **Route** for the whole arc or **Follow**, **Overhead** and **Chase** to inspect the vehicle. Drag to orbit and scroll or pinch to zoom in the external views. Use **Downward** or **Body down** to see the landing site from the drone. Change local solar hour to watch the sunlight and shadows move.
 4. To fly yourself, choose **Manual** before launch or **Take over** during automatic flight. The target, trajectory, fuel budget and elapsed clock stay fixed for that attempt. **Reset** returns to the pad with the same plan.
 5. The flight report opens after contact and settling. Download the CSV to compare measured state, commanded thrust and body torques against the planned path. The map shows the actual ground track in cyan. The white curve in the height plot shows the actual path projected onto the planned heading.
 
 ### Onboard cameras
 
-Select either camera from the view menu in the upper left. Both share the MuJoCo `down` camera mount, 0.34 m below the body origin, with a 66° vertical field of view. You can switch during the hop or while paused.
+Select either camera from the view menu in the upper left. Both share the MuJoCo `down` camera mount, 0.34 m below the body origin, with a default 66° vertical field of view. The camera resolution option in **Flight settings** sets the field of view for both cameras. You can switch during the hop or while paused.
 
 - [Downward](https://pastord.github.io/moonfall-drone-models/?view=mujoco&camera=down) keeps north at the top and the optical axis vertical, even when braking.
 - [Body down](https://pastord.github.io/moonfall-drone-models/?view=mujoco&camera=body) follows the actual vehicle orientation along body −Z. During a large tilt you may see the horizon.
@@ -62,7 +79,7 @@ The report gives actual fuel minus planned fuel in kilograms and as a percentage
 
 The simulator uses a six-degree-of-freedom MuJoCo free body in east, north, up coordinates. A single commanded thrust acts through the centre of mass along body +Z. Turning the body steers that force. Three independent torque actuators provide attitude control. The browser caps their combined magnitude. The engine bells and plumes are visual.
 
-| Quantity | Simulator value |
+| Quantity | Simulator default |
 | --- | --- |
 | Wet mass / usable propellant | 250 kg / 37.5 kg |
 | Maximum thrust / specific impulse | 1,200 N / 220 s |
@@ -76,7 +93,7 @@ Mass decreases by the integrated main-engine thrust divided by the effective exh
 
 **Hop optimizer** solves the planar, level-ground problem from rest to rest. Change mass, fuel fraction, thrust, specific impulse, range, takeoff and landing pitch constraints, torque and inertia. Scrub the trajectory, thrust and torque plots together, or export the switching times to CSV. Open the method panel for the equations and references.
 
-**Simulation** uses the same numerical solver with the simulator parameters above. It rotates the flight plane toward the chosen azimuth, adjusts endpoint elevation for the highest foot contact and imposes zero horizontal velocity, the requested descent rate, upright attitude and zero pitch rate. It checks clearance over the terrain and rejects excessive height differences under the feet. The separate flat-ground link passes the range to the optimizer for comparison.
+**Simulation** uses the same numerical solver with the selected vehicle settings. It rotates the flight plane toward the chosen azimuth and adjusts endpoint elevation for the rotated contact points. It imposes zero horizontal velocity, the requested descent rate, the selected pitch constraints and zero pitch rate. It checks clearance over the terrain and rejects excessive height differences under the feet. **Flat-ground solver** passes the selected leg’s distance, departure mass, remaining fuel fraction, engine and attitude settings to the rest-to-rest optimizer for comparison. That comparison has no terrain, descent rate or height limit.
 
 The objective is minimum propellant over two full-thrust burns and a free-duration coast. Sequential quadratic programming varies burn and coast times and a piecewise constant torque profile. Integration accounts for changing mass. The solution is a local estimate within this family of schedules. The simulation uses feedforward thrust and torque plus attitude, angular rate, along-track and terminal vertical feedback. MuJoCo integrates the actual motion and resolves ground contact. The planned path remains a reference throughout the attempt.
 
@@ -84,7 +101,7 @@ The objective is minimum propellant over two full-thrust burns and a free-durati
 
 [Try a long first hop followed by a short approach](https://pastord.github.io/moonfall-drone-models/?view=mujoco&route=7655,3171~8056,3337&camera=route) · [Compare hop counts and camera limits](https://pastord.github.io/moonfall-drone-models/?view=analysis)
 
-**Hop range** centres on the departure point of the selected leg. The teal area estimates where that hop can go. The number under the map is the level-ground estimate, about 14.54 km at launch with the default 37.5 kg tank and 0.35 m/s touchdown. The map uses the same two-burn solver at seven elevation gradients from −45% to +45%, interpolates fuel-limited distance by the target’s height difference divided by horizontal range and masks the 25 m exclusion zone and survey boundary. Gradients outside this interval use the closest estimate.
+**Hop range** centres on the departure point of the selected leg. The teal area estimates where that hop can go. The number under the map is the level-ground estimate, about 14.54 km at launch with the default 37.5 kg tank and 0.35 m/s touchdown. The map uses the current vehicle and rise limit with the same two-burn solver at seven elevation gradients from −45% to +45%, interpolates fuel-limited distance by the target’s height difference divided by horizontal range and masks the 25 m exclusion zone and survey boundary. Gradients outside this interval use the closest estimate.
 
 Tap a **white dot** to choose a suggested landing that passed the planner’s full trajectory, fuel, foot contact and terrain clearance checks. Other points in teal can fail these checks. All clicks and coordinate entries check the route again. The estimate uses the fuel available **before** the selected hop, with no propellant set aside for later stops or a return home. **+ Add hop** uses the reserve after the final planned landing. The simulation replans with the position and fuel measured after each successful landing.
 

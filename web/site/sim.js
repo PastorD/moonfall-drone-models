@@ -3,6 +3,7 @@ import {makeSurface} from './surface.js';
 import {missionEditor,readMission} from './mission.js';
 import {loadSite} from './polar.js';
 import {coord} from './atlas.js';
+import {configure,dryMass} from './parameters.js';
 import {createFlight} from './flight.js';
 import {makeMoon} from './moon.js';
 import {setDownCamera,routeFrame} from './camera.js';
@@ -16,6 +17,7 @@ const signed=(v,k=2)=>(v>0?'+':'')+fixed(v,k);
 export async function mount(view,drone,vehicle) {
   const {pivot,controls,camera,dirty}=view;
   const query=new URLSearchParams(location.search),initial=readMission(query);
+  configure(vehicle,initial.settings);
   show('loading','Loading lunar terrain…');
   const [mj,xml,site]=await Promise.all([
     import('./vendor/mujoco.js').then(o=>o.default()),
@@ -40,14 +42,15 @@ export async function mount(view,drone,vehicle) {
     const current=$('angle').value;
     // Selecting a different hop should change its emphasis without losing
     // a user's orbit or zoom. Reframe when the actual route changes.
-    if(previous!==current||current==='Chase'||(current==='Route'&&framedLegs!==mission.legs))cameraReset();
+    if(previous!==current||onboard()||current==='Chase'||(current==='Route'&&framedLegs!==mission.legs))cameraReset();
     refresh();drawHud(sim.state());
   });
   function cameraReset(){
     const plan=mission.preview;
     const a=plan?.u??1,b=plan?.v??0;
     const pos=pivot.position,down=onboard();
-    camera.fov=down?66:38;
+    const cfg=vehicle.settings;
+    camera.fov=down?(cfg.heightMode==='sensor'?cfg.fov:66):38;
     camera.near=down ? .018 : .075;
     camera.updateProjectionMatrix();
     controls.enabled=!down;
@@ -98,7 +101,7 @@ export async function mount(view,drone,vehicle) {
     if(!ready()){
       if(!enable||!sim.takeOver())return;
       power=null;
-      $('throttle').value=sim.state().throttle/12;
+      $('throttle').value=sim.state().throttle*100/vehicle.settings.F;
     }else{
       $('throttle').value=100;power=null;
     }
@@ -132,11 +135,14 @@ export async function mount(view,drone,vehicle) {
   $('restart').onclick=$('again').onclick=reset;
   $('dismiss').onclick=()=>$('report').close();
   $('export').onclick=()=>{
-    const csv=['hop,mission_s,hop_s,east_m,north_m,body_origin_above_launch_m,ve_m_s,vn_m_s,vz_m_s,hop_fuel_used_kg,thrust_N,roll_Nm,pitch_Nm,yaw_Nm,mode,ref_along_m,ref_z_above_hop_start_m,goal_east_m,goal_north_m,optimal_fuel_kg,propellant_remaining_kg,launch_lat_deg,launch_lon_deg'];
+    const cfg=vehicle.settings;
+    const inputs=[cfg.M,cfg.p,cfg.F,cfg.I,cfg.Q,cfg.J,cfg.mode0,cfg.pitch0,cfg.mode1,cfg.pitch1,cfg.sink,
+      cfg.heightMode,cfg.H,cfg.gsd,cfg.pix,cfg.fov,cfg.margin];
+    const csv=['hop,mission_s,hop_s,east_m,north_m,body_origin_above_launch_m,ve_m_s,vn_m_s,vz_m_s,hop_fuel_used_kg,thrust_N,roll_Nm,pitch_Nm,yaw_Nm,mode,ref_along_m,ref_z_above_hop_start_m,goal_east_m,goal_north_m,optimal_fuel_kg,propellant_remaining_kg,launch_lat_deg,launch_lon_deg,wet_mass_kg,propellant_percent,max_thrust_N,isp_s,max_torque_Nm,pitch_inertia_kgm2,takeoff_mode,takeoff_pitch_deg,landing_mode,landing_pitch_deg,touchdown_speed_mps,height_mode,max_rise_input_m,target_cm_px,vertical_pixels,vertical_fov_deg,margin_m'];
     let elapsed=0;
     for(const [i,{history,plan,elapsed:duration}] of mission.logs.entries()){
       for(const h of history)csv.push([i+1,elapsed+h[0],...h,plan?.east,plan?.north,plan?.mp,
-        (plan?.prop??vehicle.mass*.15)-h[7],site.latitude,site.longitude].map(v=>typeof v==='number'?v.toFixed(7):v??'').join(','));
+        (plan?.prop??vehicle.mass-dryMass(vehicle))-h[7],site.latitude,site.longitude,...inputs].map(v=>typeof v==='number'?v.toFixed(7):v??'').join(','));
       elapsed+=duration;
     }
     const a=document.createElement('a');a.download='MoonFall-flight.csv';
@@ -180,7 +186,7 @@ export async function mount(view,drone,vehicle) {
   }
   const keys=['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','KeyX','Space','KeyH'];
   window.addEventListener('keydown',e=>{
-    if(e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,select,textarea')||$('report').open||$('atlas').open)return;
+    if(e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,select,textarea')||document.querySelector('dialog[open]'))return;
     if(e.code==='KeyP'&&!e.repeat)$('pause').click();
     if(mode==='manual'&&sim.state().stage==='flying'&&keys.includes(e.code)){
       e.preventDefault();if(!paused)pressed.add(e.code);
@@ -210,7 +216,7 @@ export async function mount(view,drone,vehicle) {
     show('tilt',fixed(s.tilt,1)+'°');show('alt',fixed(s.agl,s.agl>99?1:2)+' m');show('speed',fixed(Math.hypot(s.vx,s.vy))+' m/s');
     show('vz',signed(s.vz)+' m/s');show('remaining',p?fixed(s.stage==='ready'?p.D:Math.hypot(s.x-p.east,s.y-p.north),1)+' m':'—');
     show('fuel',fixed(s.prop,2)+' kg');
-    if(s.stage!=='ready'&&power==null)$('throttle').value=s.throttle/12;
+    if(s.stage!=='ready'&&power==null)$('throttle').value=s.throttle*100/vehicle.settings.F;
     show('throttle-read',fixed($('throttle').valueAsNumber,1)+'%');
     $('playhead').style.left=(p?Math.min(100,100*s.t/p.dur):0)+'%';
     plot.paint(s);lastHud=s.t;
@@ -267,4 +273,5 @@ export async function mount(view,drone,vehicle) {
   show('context',site.name+' · '+coord(site.latitude,site.longitude)+' · LOLA '+Math.round(site.datum)+' m');
   mission.reset();cameraReset();requestAnimationFrame(frame);
   if(query.has('atlas'))$('choose-site').click();
+  else if(query.get('settings')==='1')$('edit-flight').click();
 }

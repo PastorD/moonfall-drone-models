@@ -3,6 +3,8 @@ import {planRoute,replanRemaining,maxHops,dryMass,nearby} from './plan.js';
 import {setupAtlas} from './atlas.js';
 import {sites,validSite} from './polar.js';
 import {range} from './surface.js';
+import {craft,readSettings,writeSettings} from './parameters.js';
+import {flightSettings} from './settings.js';
 
 const $=id=>document.getElementById(id);
 const show=(id,text)=>{$(id).textContent=text};
@@ -14,23 +16,21 @@ export function readMission(query){
   const position=validSite(a,b)?[a,b]:sites[0].slice(1);
   const pts=query.get('route')?.split('~').map(pair=>pair.split(',').map(Number));
   const targets=pts?.length<=maxHops&&pts.every(pt=>pt.length===2&&pt.every(x=>Number.isFinite(x)&&Math.abs(x)<=range))?pts:[[150,60]];
-  const sink=Number(query.get('sink'));
-  return {position,targets,sink:[.2,.35,.6].includes(sink)?sink:.35};
+  return {position,targets,settings:readSettings(query)};
 }
 
 export function missionEditor(site,surface,vehicle,sim,plot,initial,update){
   const targets=initial.targets,logs=[];
   const ready=()=>sim.state().stage==='ready';
-  const tank=vehicle.mass-dryMass(vehicle);
-  let route={legs:[]},index=0,adding=false,pending=false,stopReason='';
-  $('sink').value=String(initial.sink).slice(1);
-  const sink=()=>Number($('sink').value);
+  const tank=()=>vehicle.mass-dryMass(vehicle);
+  let route={legs:[]},index=0,adding=false,pending=false,stopReason='',exactTarget;
+  const sink=()=>vehicle.settings.sink;
   function urlFor(place){
     const u=new URL(location.href);
     const q=u.searchParams;
     q.set('view','mujoco');q.set('lat',place.latitude);q.set('lon',place.longitude);
-    q.set('route',targets.map(x=>x.join(',')).join('~'));q.set('sink',sink());
-    q.delete('atlas');
+    q.set('route',targets.map(x=>x.join(',')).join('~'));writeSettings(q,vehicle.settings);
+    q.delete('atlas');q.delete('settings');
     const camera=$('angle').value;
     if(camera==='Follow'&&targets.length===1)q.delete('camera');
     else q.set('camera',camera==='Downward'?'down':camera==='Body down'?'body':camera.toLowerCase());
@@ -51,7 +51,22 @@ export function missionEditor(site,surface,vehicle,sim,plot,initial,update){
     show('range',p?p.D.toFixed(1)+' m':'—');
     show('duration',p?p.dur.toFixed(1)+' s':'—');
     show('opt-fuel',p?p.mp.toFixed(3)+' kg':'—');
-    $('open-solve').href='?view=optimizer'+(p?'&distance='+p.D.toFixed(2):'');
+    const cfg=vehicle.settings;
+    const comparison=new URLSearchParams({view:'optimizer'});
+    if(p)comparison.set('distance',p.D.toFixed(3));
+    const inputs=Object.fromEntries(Object.keys(craft).map(k=>[k,cfg[k]]));
+    if(p){inputs.M=Number(p.M.toFixed(5));inputs.p=Number(p.p.toFixed(5))}
+    writeSettings(comparison,inputs);
+    $('open-solve').href='?'+comparison;
+    $('open-solve').title='Compare the same vehicle and range on flat ground, from rest to rest without a height limit.';
+    const details=[];
+    if(p){
+      if(cfg.mode0!=='fixed'||cfg.mode1!=='fixed'||cfg.pitch0||cfg.pitch1)
+        details.push('Pitch '+p.start.theta.toFixed(1)+'° → '+p.end.theta.toFixed(1)+'°');
+      if(Math.abs(p.end.theta)>=15)details.push('Above soft landing tilt limit');
+      if(Number.isFinite(p.ceiling))details.push('Rise limit '+p.ceiling.toFixed(1)+' m');
+    }
+    show('flight-conditions',details.join(' · '));
     const line=document.querySelector('.timeline');
     if(!p){line.style.background='#59606d';return}
     const a=100*p.t1/p.dur,b=100*p.t2/p.dur;
@@ -64,7 +79,8 @@ export function missionEditor(site,surface,vehicle,sim,plot,initial,update){
     const start=edit?departure(route.legs,active,vehicle):
       p?{x:p.x0,y:p.y0,mass:p.M}:null;
     plot.setRoute(targets,active,bad,logs,p,start,sink());
-    $('east').value=targets[active]?.[0]??'';$('north').value=targets[active]?.[1]??'';
+    setCoordinates(targets[active]);
+    updateDistance();
     $('stops').replaceChildren();
     targets.forEach(([x,y],i)=>{
       const row=document.createElement('div'),select=document.createElement('button');
@@ -77,7 +93,7 @@ export function missionEditor(site,surface,vehicle,sim,plot,initial,update){
       info.textContent=r?(r.success?'✓ '+r.used.toFixed(2)+' kg':r.why):i===bad?'Check':leg?leg.mp.toFixed(2)+' kg':'Waiting';
       select.append(num,coords,info);
       select.setAttribute('aria-pressed',String(i===active));
-      select.setAttribute('aria-label','Inspect hop '+(i+1)+', east '+x+', north '+y);
+      select.setAttribute('aria-label','Inspect hop '+(i+1)+', east '+digits(x)+', north '+digits(y));
       select.disabled=!edit;
       select.onclick=()=>{index=i;adding=pending=false;render()};
       row.append(select);
@@ -98,7 +114,7 @@ export function missionEditor(site,surface,vehicle,sim,plot,initial,update){
     $('map').classList.toggle('adding',adding);
     $('map').classList.toggle('locked',!edit);
     for(const el of $('target').elements)el.disabled=!edit;
-    $('sink').disabled=!edit||adding||pending;
+    $('edit-flight').disabled=!edit;
     $('nearby').hidden=!edit||!route.error||!/Rough landing|Terrain intersects/.test(route.error);
     show('nearby','Find nearby target for hop '+(bad+1));
     if(route.error)message('Hop '+(bad+1)+' · '+route.error,true);
@@ -110,14 +126,14 @@ export function missionEditor(site,surface,vehicle,sim,plot,initial,update){
     show('route-distance',route.distance.toFixed(0)+' m · '+route.time.toFixed(1)+' s flight');
     show('route-fuel',route.fuel.toFixed(2)+' kg planned');
     show('reserve',route.reserve.toFixed(2)+' kg left');
-    $('fuel-bar').style.width=Math.min(100,100*route.fuel/tank)+'%';
+    $('fuel-bar').style.width=(tank()?Math.min(100,100*route.fuel/tank()):0)+'%';
     displayPlan(p);
     update();
   }
-  function solve(){
-    adding=pending=false;
+  function solve(keepAdding=false){
+    adding=keepAdding;pending=false;
     route=planRoute(surface,vehicle,targets,sink(),{},route.legs);
-    if(route.error)index=failIndex(route);
+    if(route.error){index=failIndex(route);adding=false}
     sim.reset(route.error?null:route.legs[0]);
     render();
   }
@@ -140,12 +156,50 @@ export function missionEditor(site,surface,vehicle,sim,plot,initial,update){
   };
   $('append').onclick=()=>{adding=!adding;pending=false;render()};
   $('home').onclick=()=>{adding=true;select(0,0)};
-  $('target').onsubmit=e=>{e.preventDefault();select($('east').valueAsNumber,$('north').valueAsNumber)};
-  for(const id of ['east','north'])$(id).oninput=()=>{
+  $('target').onsubmit=e=>{e.preventDefault();select(...coordinates())};
+  // The target stays in site coordinates. Distance is always relative to
+  // this hop's departure point, including while adding a waypoint.
+  const origin=()=>targets[(adding?targets.length:index)-1]??[0,0];
+  // Display centimetres in the narrow inputs, keeping the actual target
+  // for precise bearings and the inclusive distance limits.
+  const coordinates=()=>exactTarget??[$('east').valueAsNumber,$('north').valueAsNumber];
+  function setCoordinates(target){
+    exactTarget=target;
+    $('east').value=target?digits(target[0]):'';
+    $('north').value=target?digits(target[1]):'';
+  }
+  function updateDistance(){
+    const [x,y]=origin(),[east,north]=coordinates(),d=Math.hypot(east-x,north-y);
+    $('distance').value=Number.isFinite(d)?digits(d):'';
+  }
+  function markPending(){
     pending=true;$('nearby').hidden=true;message('Select Plan hop to update the trajectory.');
-    $('share').disabled=true;$('sink').disabled=true;update();
+    $('share').disabled=true;update();
+  }
+  for(const id of ['east','north'])$(id).oninput=()=>{exactTarget=null;updateDistance();markPending()};
+  $('distance').oninput=()=>{
+    const [x,y]=origin(),d=$('distance').valueAsNumber;
+    const [east,north]=coordinates(),e=east-x,n=north-y;
+    const a=Number.isFinite(e+n)?Math.atan2(n,e):0;
+    if(Number.isFinite(d)&&d>=25&&d<=range){
+      // Rounding projected coordinates must not push an endpoint just
+      // beyond the inclusive 25 m and 16 km bounds.
+      const span=Math.max(25+1e-8,Math.min(range-1e-8,d));
+      setCoordinates([x+span*Math.cos(a),y+span*Math.sin(a)]);
+    }
+    markPending();
   };
-  $('sink').onchange=solve;
+  flightSettings(vehicle,()=>{
+    const draft=pending&&[$('east').value,$('north').value,$('distance').value,exactTarget];
+    const current=adding?targets.length:index;
+    solve(adding);
+    // Keep applied parameters when the user returns from a comparison.
+    history.replaceState(history.state,'',urlFor(site));
+    if(draft&&current===(adding?targets.length:index)){
+      [$('east').value,$('north').value,$('distance').value,exactTarget]=draft;
+      markPending();
+    }
+  });
   function reset(){
     logs.length=0;stopReason='';index=0;
     solve();

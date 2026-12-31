@@ -1,15 +1,14 @@
-import {dryMass} from './plan.js';
+import {dryMass,settingsOf} from './parameters.js';
 // MuJoCo alone advances the free joint. Positions in this module are ENU.
 // The world offset moves the finite contact mesh, never the physical state.
-const G=1.62, exhaust=9.80665*220, clamp=(x,lo,hi)=>Math.max(lo,Math.min(x,hi));
+const G=1.62, clamp=(x,lo,hi)=>Math.max(lo,Math.min(x,hi));
 const axis=(q)=>[2*(q[4]*q[6]+q[3]*q[5]),2*(q[5]*q[6]-q[3]*q[4]),1-2*(q[4]**2+q[5]**2)];
 const norm=v=>Math.hypot(...v);
 
 export function createFlight(mj,xml,surface,vehicle) {
   const model=mj.MjModel.from_xml_string(xml),data=new mj.MjData(model),cache=new mj.MjData(model);
-  const dt=model.opt.timestep, dry=dryMass(vehicle);
-  let mass;
-  const limit=model.actuator_ctrlrange[1], torque=model.actuator_ctrlrange[3];
+  const dt=model.opt.timestep;
+  let mass,dry,exhaust,limit,torque,gain;
   const off=[0,0,0], q=data.qpos, v=data.qvel;
   let plan,mode,stage,used,history,handover,refError,samples,peak,airborne,touch,summary,t=0;
   let firstMove,throttle,command,wasBurning;
@@ -24,12 +23,22 @@ export function createFlight(mj,xml,surface,vehicle) {
     }
   }
   function reset(next=null) {
-    // Idealized strut leveling between settled hops. Preserve horizontal
-    // position and mass, initialize upright at the highest foot contact.
+    // Apply the same inputs to the native model, feedback controller and fuel
+    // integrator. Between legs only the wet mass and initial pose change.
+    const cfg=settingsOf(vehicle);
+    dry=dryMass(vehicle);exhaust=9.80665*cfg.I;limit=cfg.F;torque=cfg.Q;
+    gain=cfg.J/60;
+    model.actuator_ctrlrange.set([0,limit,-torque,torque,-torque,torque,-torque,torque]);
+    model.body_inertia.set(vehicle.inertia,3);
+    model.cam_fovy[0]=cfg.heightMode==='sensor'?cfg.fov:66;
     mass=next?.M??vehicle.mass;
     mj.mj_resetData(model,data);model.body_mass[1]=mass;mj.mj_setConst(model,cache);
     off.fill(0);
-    if(next){q[0]=next.x0;q[1]=next.y0;q[2]=next.z0+vehicle.com}
+    if(next){
+      q[0]=next.x0;q[1]=next.y0;q[2]=next.z0+vehicle.com;
+      const half=next.start.theta*Math.PI/360;
+      q.set([Math.cos(half),-next.v*Math.sin(half),next.u*Math.sin(half),0],3);
+    }
     patch(q[0],q[1]);mj.mj_forward(model,data);
     t=0;plan=next;stage='ready';mode='auto';used=0;throttle=0;
     history=[];refError=samples=peak=0;summary=touch=handover=null;
@@ -51,7 +60,7 @@ export function createFlight(mj,xml,surface,vehicle) {
     const x=q[0]+off[0],y=q[1]+off[1],z=q[2]+off[2],n=axis(q);
     return {x,y,z,agl:z-vehicle.com-surface.contact(x,y),vx:v[0],vy:v[1],vz:v[2],
       q:[q[3],q[4],q[5],q[6]],tilt:Math.acos(clamp(n[2],-1,1))*180/Math.PI,
-      t,stage,mode,used,throttle,prop:mass-dry-used,command,summary,plan,handover,peak};
+      t,stage,mode,used,throttle,prop:Math.max(0,mass-dry-used),command,summary,plan,handover,peak};
   }
   function record(){
     const s=state(),p=plan&&plan.state(t);
@@ -75,6 +84,8 @@ export function createFlight(mj,xml,surface,vehicle) {
   // Rotation-vector error of current^-1 * target. Feedback torque is
   // resolved in body axes. The actuator norm is limited in every mode.
   function steer(roll,pitch,rateA,rateB,feedA,feedB,kp,kd) {
+    if(!torque)return [0,0,0];
+    kp*=gain;kd*=gain;
     const a=Math.hypot(roll,pitch),f=a>1e-8?Math.sin(a/2)/a:.5;
     const W=Math.cos(a/2),X=roll*f,Y=pitch*f,w=q[3],x=q[4],y=q[5],z=q[6];
     const s=w*W+x*X+y*Y>=0?2:-2;
@@ -98,7 +109,7 @@ export function createFlight(mj,xml,surface,vehicle) {
     if(t>=p.t2-.005&&t<p.dur) {
       const dz=p.z0+r.z+vehicle.com-s.z;
       const vz=r.vz-s.vz;
-      F+=clamp((mass-used)*(.25*dz+.94*vz),-80,80);
+      F+=clamp((mass-used)*(.25*dz+.94*vz),-limit/15,limit/15);
     }
     // A missed contact after the planned endpoint is a controlled descent.
     if(t>=p.dur) F=(mass-used)*(G+2.6*(p.terminalVz-s.vz));
@@ -109,7 +120,7 @@ export function createFlight(mj,xml,surface,vehicle) {
     if(input.hover)throttle=(mass-used)*G/Math.max(.4,axis(q)[2]);
     if(input.cut)throttle=0;
     if(input.full)throttle=limit;
-    throttle=clamp(throttle+(input.trim||0)*dt*610,0,limit);
+    throttle=clamp(throttle+(input.trim||0)*dt*limit*(610/1200),0,limit);
     const x=input.east||0,y=input.north||0,tilt=.91/Math.max(1,Math.hypot(x,y));
     command=steer(-y*tilt,x*tilt,0,0,0,0,255,194);
   }

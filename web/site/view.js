@@ -101,7 +101,7 @@ export async function loadDrone(view,vehicle,sim=false) {
   }
   view.pivot.add(flame);flame.visible=false;
   function exhaust(t,f){
-    flame.visible=f>1;for(const c of flame.children)c.scale.z=Math.sqrt(f/1200)*(.97+.08*Math.sin(t*112));
+    flame.visible=f>1;for(const c of flame.children)c.scale.z=Math.sqrt(f/(vehicle.settings?.F??1200))*(.97+.08*Math.sin(t*112));
   }
   view.dirty();
   return {sections,group,exhaust};

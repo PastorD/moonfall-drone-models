@@ -6,7 +6,10 @@ document.querySelector('[data-view="'+page+'"]').setAttribute('aria-current','pa
 if(['optimizer','analysis','docs'].includes(page)){
   $('lab').hidden=true;
   $(page).hidden=false;
-  if(page==='optimizer') $('optimizer').src='optimizer.html?v=@REVISION@&distance='+encodeURIComponent(query.get('distance')||'');
+  if(page==='optimizer'){
+    query.set('v','@REVISION@');
+    $('optimizer').src='optimizer.html?'+query;
+  }
   if(page==='analysis') $('analysis').src='analysis.html?v=@REVISION@';
   document.title='Lunar Hoper · '+{docs:'README',optimizer:'Hop optimizer',analysis:'Multi-hop efficiency'}[page];
 }else {

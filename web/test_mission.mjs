@@ -8,6 +8,7 @@ import {trace} from '../.build-pages/charts.js';
 import {decodeDEM,project,inverse,loadSite,sites,sampler,validSite} from '../.build-pages/polar.js';
 import {makeSurface} from '../.build-pages/surface.js';
 import {newPlan,planRoute,replanRemaining,dryMass,nearby} from '../.build-pages/plan.js';
+import {defaults} from '../.build-pages/parameters.js';
 import {readMission} from '../.build-pages/mission.js';
 import {departure,estimateCurve,fuelDistance,reachAt,checkedTargets} from '../.build-pages/reach.js';
 import {sweep} from '../.build-pages/sweep.js';
@@ -92,7 +93,7 @@ const longLink=readMission(new URLSearchParams('route=14400,0'));
 assert.deepEqual(longLink.targets,[[14400,0]]);
 const path=[[150,60],[-80,85],[0,0]];
 const mission=readMission(new URLSearchParams('lat=-89.4632&lon=-137.49&route=150,60~-80,85~0,0&sink=0.6'));
-assert.deepEqual(mission,{position:[-89.4632,-137.49],targets:path,sink:.6});
+assert.deepEqual(mission,{position:[-89.4632,-137.49],targets:path,settings:{...defaults,sink:.6}});
 assert.deepEqual(readMission(new URLSearchParams('lat=45&lon=2&route=bad')).targets,[[150,60]]);
 console.log('Verified all 57,760,000 LOLA samples, cardinal axes, tiles, coordinates and mission links.');
 

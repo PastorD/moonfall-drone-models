@@ -88,8 +88,6 @@ output{font:14px var(--mono);color:var(--accent)}
 #sim select{font:13px var(--mono);padding:6px}
 #map{display:block;width:100%;aspect-ratio:720/520;cursor:crosshair;margin:10px 0;border-radius:6px;outline:1px solid #48505a;touch-action:none}
 #map.locked{cursor:default;touch-action:pan-y}
-#target label{font-size:13px;color:var(--muted);min-width:0}
-#target input{width:100%;max-width:86px}
 #plan{flex-shrink:0;font-size:13px;padding-block:5px;color:var(--accent)}
 #message{margin-top:8px}
 #message.error{color:#ffac88}
@@ -245,3 +243,84 @@ dialog .primary{justify-content:center}
 @media(max-width:365px){.reach-head,.reach-key,#reach-fuel{font-size:11px}}
 #reach-label.empty{color:#ffb379}
 #reach-label.empty::before{background:transparent;border-color:currentColor}
+
+/* Per-mission vehicle settings */
+#edit-flight{
+  display:flex;align-items:center;gap:8px;width:100%;margin-top:7px;
+  padding:6px 10px;text-align:left;background:#1a222b;font-size:13px;
+}
+#edit-flight:enabled:hover{background:#242f3b;border-color:#58758b}
+#edit-flight svg{color:#84b1c2;flex-shrink:0}
+#edit-flight b{color:var(--accent);font:20px/1 Grotesk}
+#craft-summary{margin-left:auto;color:#bed3e7;font:11px var(--mono);white-space:nowrap}
+#target{align-items:flex-end;gap:6px}
+#target label{display:block;flex:1;color:var(--muted);min-width:0;font-size:11.5px;white-space:nowrap}
+#target input{display:block;width:100%;margin-top:3px;height:32px;padding:4px}
+#target #plan{height:32px;padding-inline:8px}
+#flight-conditions{font:11.5px/1.45 var(--mono);color:#afd4dc;margin-top:7px}
+#flight-conditions:empty{display:none}
+#flight-settings{padding:0;width:min(635px,96vw);max-width:96vw;max-height:none;overflow:hidden}
+#craft-form{display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-height:94dvh}
+.flight-top,.flight-bottom{background:#151e27;padding:15px 22px}
+.flight-top{border-bottom:1px solid var(--line)}
+.flight-top .stats{justify-content:initial;display:grid;grid-template-columns:1fr 1fr 1.15fr;margin-top:11px}
+.flight-top .stats b{font-size:17px;color:#8ce3d8}
+.flight-top .stats div+div{border-left:1px solid #344450;padding-left:14px}
+#close-flight{font-size:16px;min-width:32px}
+#flight-scroll{overflow:auto;overscroll-behavior:contain;padding:13px 22px 18px;scrollbar-color:#445465 var(--panel);scrollbar-width:thin}
+#craft-form fieldset{margin:0;padding:0;min-width:0;border:none}
+#craft-form legend{padding:0;margin:0 0 9px;font-size:16px;font-weight:650;letter-spacing:-.02em}
+#craft-form fieldset+fieldset{margin-top:13px}
+.cfg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 22px}
+.cfg-grid+.cfg-grid,#cfg-rise,#cfg-sensor{margin-top:10px}
+.cfg-field{min-width:0}
+.cfg-entry,.cfg-value{display:flex;align-items:center;gap:5px}
+.cfg-entry{justify-content:space-between}
+.cfg-entry label,.cfg-entry>span{font-size:13px;line-height:1.2;color:#d4deea}
+.cfg-value{position:relative}
+#craft-form input[type=number]{background:#0d141c;width:104px;height:34px;padding:5px var(--pad) 5px 5px;font:14px var(--mono)}
+.cfg-value span{position:absolute;right:7px;pointer-events:none;color:#a6bacf;font:12px var(--mono)}
+#craft-form input[type=range]{display:block;height:18px;margin:4px 0}
+#craft-form select{height:34px;padding:4px 8px;font-size:13px}
+#heightMode{width:100%}
+#craft-form .pitch-row{flex:1;display:flex;gap:6px}
+#craft-form .pitch-row select{flex:1}
+#craft-form .pitch-row input{width:86px}
+#cfg-ends .cfg-entry{align-items:stretch;flex-direction:column}
+.cfg-landing>div:last-child{display:flex;align-items:center;justify-content:space-between;gap:7px}
+#cfg-alpha{color:#afd4dc;white-space:nowrap}
+#craft-form fieldset .sub:not(:empty){margin-top:9px;font-size:12px}
+.flight-bottom{border-top:1px solid #344450}
+#cancel-flight{margin-left:auto}
+#craft-warning{margin-bottom:9px;color:#ffb272;font-size:13px}
+@media(max-width:550px){
+ #flight-settings{width:96vw}
+ .flight-top,.flight-bottom,#flight-scroll{padding:12px 14px}
+ .flight-top .stats{grid-template-columns:.94fr .94fr 1.18fr}
+ .flight-top .stats div+div{padding-left:8px}
+ .flight-top .stats b{font-size:14px}
+ .flight-top small{font-size:11px}
+ .cfg-grid{gap:9px 13px}
+ .cfg-entry,.cfg-landing>div:last-child{align-items:stretch;flex-direction:column}
+ .cfg-entry label,.cfg-entry>span{font-size:12px}
+ #craft-form input[type=number]{width:100%;font-size:16px;height:36px}
+ #craft-form select{height:36px}
+ #craft-form .pitch-row input{width:clamp(54px,16vw,80px)}
+ #craft-form .pitch-row select{padding-inline:3px}
+ #cfg-alpha{line-height:36px}
+ #craft-form .flight-bottom button{font-size:13px;padding:8px}
+ #craft-form .flight-bottom .text{padding-inline:0}
+ .flight-bottom .row{gap:5px}
+}
+@media(max-width:365px){
+ #edit-flight{gap:5px;padding-inline:7px}
+ #craft-summary{font-size:10px}
+ #craft-form .pitch-row{flex-wrap:wrap}
+ #craft-form .pitch-row input{width:100%}
+ #craft-form .flight-bottom button{font-size:12px;padding-inline:5px}
+}
+@media(max-height:500px){
+ .flight-top,.flight-bottom{padding-block:6px}
+ .flight-top .sub{display:none}
+ .flight-top .stats{margin-top:3px}
+}

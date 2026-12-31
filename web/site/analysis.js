@@ -1,4 +1,5 @@
 import {sweep} from './sweep.js';
+import {cameraHeight,maxRise} from './parameters.js';
 const cases={};
 const $=id=>document.getElementById(id);
 const set=(id,txt)=>$(id).textContent=txt;
@@ -121,8 +122,8 @@ function budget(){
   const sensor=$('mode').value==='sensor';
   $('riseLabel').hidden=$('H').disabled=sensor;$('imager').hidden=!sensor;
   for(const el of $('imager').querySelectorAll('input'))el.disabled=!sensor;
-  const cam=+$('gsd').value*.01*+$('pix').value/(2*Math.tan(+$('fov').value*Math.PI/360));
-  const h=sensor?cam-.57-Number($('margin').value):+$('H').value;
+  const optics={heightMode:'sensor',gsd:+$('gsd').value,pix:+$('pix').value,fov:+$('fov').value,margin:+$('margin').value};
+  const cam=cameraHeight(optics),h=sensor?maxRise(optics,.57):+$('H').value;
   set('budget',sensor?'Camera ≤ '+fmt(cam)+' m AGL · '+(h>0?'Rise ≤ '+fmt(h,3)+' m':'No height available'):'');
   set('budgetNote',sensor?'Assumes a stabilized downward camera over level ground. The rise budget reserves 0.57 m for vehicle height plus your margin. Use the same axis for pixels and field of view.':'Enter a vertical rise budget after accounting for camera position and your margin.');
   return h;

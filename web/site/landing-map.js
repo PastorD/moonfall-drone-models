@@ -83,7 +83,7 @@ export function landingMap(surface,site,vehicle,sim,select){
     if(data.curve){
       const refit=!curve;
       curve=data.curve;
-      label.textContent=flat()?'Est. reach ≈ '+distance(flat()):'Below 25 m · shorten an earlier hop';
+      label.textContent=flat()?'Est. reach ≈ '+distance(flat()):'No estimated reach · check settings or fuel';
       label.classList.toggle('empty',!flat());
       if(refit)frameMap();else rebuild();
     }
@@ -100,11 +100,20 @@ export function landingMap(surface,site,vehicle,sim,select){
       receive({data:{id,curve,pins:checkedTargets(surface,vehicle,task.start,task.sink,curve)}});
     });
   }
-  try{
-    worker=new Worker(new URL('./reach-worker.js',import.meta.url),{type:'module'});
-    worker.onmessage=receive;worker.onerror=fallback;worker.postMessage({site,vehicle});
-  }catch{worker=null}
+  let settings;
+  function refreshWorker(){
+    // Drop queued reach searches and cached curves when the craft changes.
+    worker?.terminate();
+    settings=vehicle.settings;
+    key='';
+    try{
+      worker=new Worker(new URL('./reach-worker.js',import.meta.url),{type:'module'});
+      worker.onmessage=receive;worker.onerror=fallback;worker.postMessage({site,vehicle});
+    }catch{worker=null}
+  }
+  refreshWorker();
   function setRoute(points,index,badIndex,completed,departure,sink){
+    if(settings!==vehicle.settings)refreshWorker();
     const wasAdding=active===targets.length;
     const changed=index!==active;
     targets=points.slice();active=index;invalid=badIndex;logs=completed;

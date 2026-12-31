@@ -1,6 +1,7 @@
 // The map is a fuel estimate, not the pointwise collision test. Use exactly
 // the same torque, pointing, sink, specific impulse and wet mass as newPlan.
-import {craft,dryMass,landing,minHop,newPlan} from './plan.js';
+import {landing,minHop,newPlan} from './plan.js';
+import {dryMass,solveInputs} from './parameters.js';
 import {solveFlight} from './solver.js';
 import {range} from './surface.js';
 
@@ -16,17 +17,21 @@ export function departure(legs,index,vehicle){
 export function fuelDistance(vehicle,mass,sink,grade=0,seed){
   const fuel=mass-dryMass(vehicle);
   if(fuel<=0)return 0;
-  const ideal=(craft.I*9.80665*Math.log(mass/dryMass(vehicle)))**2/(4*1.62);
-  const input={...craft,M:mass,p:100*fuel/mass,terminalVz:-sink};
-  let lo=0,hi=Math.sqrt(range),last,x=Math.sqrt(Math.min(range,Math.max(minHop,seed??ideal*.8)));
+  const input=solveInputs(vehicle,mass,sink);
+  if(!input.Q||input.F<mass*1.62||input.ceiling<=0)return 0;
+  const ideal=(input.I*9.80665*Math.log(mass/dryMass(vehicle)))**2/(4*1.62);
+  const upper=Math.min(range,grade>0?input.ceiling/grade:Infinity);
+  if(upper<minHop)return 0;
+  let lo=0,hi=Math.sqrt(upper),last;
+  let x=Math.sqrt(Math.min(upper,Math.max(minHop,seed??Math.min(ideal*.8,4*input.ceiling))));
   const min=Math.sqrt(minHop);
-  for(let i=0;i<10;i++){
+  for(let i=0;i<(Number.isFinite(input.ceiling)?14:10);i++){
     const D=Math.max(minHop,Math.min(range,x*x));
     const r=solveFlight({...input,D,dz:D*grade});
     const v=r.issue?NaN:r.mp-fuel;
     if(v<=0){
       lo=x;
-      if(D>=range-.001||v>-.0002)break;
+      if(D>=upper-.001||v>-.0002)break;
     }else{
       hi=x;
       if(x<=min+1e-8)break;
