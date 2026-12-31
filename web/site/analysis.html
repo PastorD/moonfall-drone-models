@@ -46,12 +46,12 @@ input,select,button{font:inherit;color:inherit;min-width:0}button,select,input[t
 </div></div>
 <div class="line"></div>
 <p id="costOfHeight" hidden></p><p id="certificate"></p>
-<p class="note">This calculation allows partial thrust during the flight. The published MoonFall simulator uses a full-power boost, one unpowered coast and a full-power brake. Use the calculator below to see how this restriction changes the route.</p>
+<p class="note">This calculation allows partial thrust during the flight. The Lunar Hoper simulator uses a full-power boost, one unpowered coast and a full-power brake. Use the calculator below to see how this restriction changes the route.</p>
 </section>
 <section class="panel" id="plan">
 <div class="over">02 / Custom distance · Two burns</div>
 <h2>How many two-burn hops fit the limit?</h2>
-<p class="small">Test equal spacing over flat ground. Compare the current planner’s natural arcs against a version that puts the height constraint directly into each solve.</p>
+<p class="small">Compare equally spaced hops on level ground. See how many hops fit the ceiling when you check each arc after planning or enforce the limit during optimization.</p>
 <form id="settings">
 <div class="inputs">
 <label>Total distance · m<input id="D" type="number" step="any" min="25" max="16000" required value="1000"></label>
@@ -77,9 +77,9 @@ input,select,button{font:inherit;color:inherit;min-width:0}button,select,input[t
 <details id="allPlans"><summary>Compare every tested hop count</summary><div class="tablewrap"><table><thead><tr><th>Hops</th><th>Length · m</th><th>Peak · m</th><th>Fuel · kg</th><th>Air · s</th><th>Profile</th></tr></thead><tbody id="results"></tbody></table></div></details>
 </div>
 <details><summary>How to interpret this calculator</summary>
-<p>It tests up to 12 equal hops with at least 25 m per leg. The first result keeps the original solver’s unconstrained profile on every leg and then checks each peak. The second keeps any fitting arc and reoptimizes the others under the ceiling. Each arrival uses 0.35 m/s downward speed and zero horizontal speed. The next hop uses the remaining mass with a fresh upright stance.</p>
-<p>For example, with 1 km to cover and 80 m of rise available, the original one-hop arc peaks at 251.7 m. Even four 250 m hops reach 83.9 m on the last leg as the vehicle gets lighter. Five 200 m hops fit. Reoptimizing with the ceiling in the solver yields three verified hops of 333.3 m each.</p>
-<p>A missing solution may be due to the two-burn restriction, the numerical search or the fuel budget. The values are estimates for flat ground. The live site also checks the actual relief, contact geometry and hazards. In <a target="_top" href="./?view=mujoco&amp;settings=1">Simulation → Flight settings</a>, apply a maximum rise or camera resolution to the real terrain. This comparison uses the default vehicle.</p>
+<p>It tests up to 12 equal hops with at least 25 m per leg. Natural arcs use the fuel-minimizing profile for each leg without a height limit. The calculator then checks every peak against the ceiling. Height-constrained arcs keep the profiles that fit and reoptimize any that exceed the ceiling. Each arrival uses 0.35 m/s downward speed and zero horizontal speed. The next hop uses the remaining mass with a fresh upright stance.</p>
+<p>For example, with 1 km to cover and 80 m of rise available, the unconstrained one-hop arc peaks at 251.7 m. Even four 250 m hops reach 83.9 m on the last leg as the vehicle gets lighter. Five 200 m hops fit. Reoptimizing with the ceiling in the solver yields three verified hops of 333.3 m each.</p>
+<p>A missing solution may be due to the two-burn restriction, the numerical search or the fuel budget. The values are estimates for flat ground. The simulation also checks the terrain, contact geometry and obstacles. In <a target="_top" href="./?view=mujoco&amp;settings=1">Simulation → Flight settings</a>, apply a maximum rise or camera resolution to the real terrain. This comparison uses the default vehicle.</p>
 <p>With a stabilized nadir camera, a flat ground plane and a rectilinear lens, the field width is 2H tan(FOV/2). Use the pixel count in that same direction. For a body-fixed camera, tilt stretches pixels differently along and across the tilt direction. Check projected corner rays, overlap and motion blur separately.</p>
 </details>
 </section>
@@ -134,7 +134,7 @@ python MoonFall-ceiling.py --distance 1000 --gsd-cm 10 --margin 2</div>
 <p>Project the camera centre onto the terrain at every instant. With terrain elevation Z, use h(t) = z<sub>camera</sub>(t) − Z(x<sub>camera</sub>(t),y<sub>camera</sub>(t)). Enforce both the sensor ceiling and clearance for every vehicle contact along the trajectory. Check the footprint on slopes and use a margin for DEM uncertainty and control error.</p>
 <p>Connect candidate landing sites with feasible trajectories. Keep cost labels for arrival mass, hop count and any time or coverage constraints. For each transition solve with the actual departing mass and the local DEM, then propagate the resulting mass to the next site. Keep alternative mass labels where thrust or attitude limits change feasibility. Pick the destination path with most propellant left. Replan from each measured touchdown. Use only the imaging intervals if uninterrupted sensing is unnecessary.</p>
 </details></section>
-<footer><div class="over">Sources &amp; reproducibility</div><p><a target="_blank" rel="noopener" href="https://github.com/PastorD/moonfall-drone-models/tree/6ea4cdc81926f45a340cae1b47cc9391592e445f/web/site">MoonFall model and solver · 6ea4cdc</a> · <a target="_blank" rel="noopener" href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/ideal-rocket-equation/">NASA Glenn rocket equation</a> · <a target="_blank" rel="noopener" href="https://support.pix4d.com/hc/en-us/articles/202557469">Pix4D ground sampling geometry</a></p><p>Independent simulation study. Heights in the level-ground plots are measured from the initial body position. Calculations run locally. The 1 km variable-thrust cases use precomputed trajectories.</p>
+<footer><div class="over">Sources &amp; reproducibility</div><p><a target="_blank" rel="noopener" href="https://github.com/PastorD/moonfall-drone-models/tree/main/web/site">MoonFall simulation and solver source</a> · <a target="_blank" rel="noopener" href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/ideal-rocket-equation/">NASA Glenn rocket equation</a> · <a target="_blank" rel="noopener" href="https://support.pix4d.com/hc/en-us/articles/202557469">Pix4D ground sampling geometry</a></p><p>Independent simulation study. Heights in the level-ground plots are measured from the initial body position. Calculations run locally. The 1 km variable-thrust cases use precomputed trajectories.</p>
 <details><summary>Code license</summary><div id="license">MIT License — newly written code and documentation only
 
 Copyright (c) 2026 MoonFall drone models contributors

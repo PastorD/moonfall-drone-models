@@ -1,4 +1,4 @@
-"""Reproduce the native MoonFall models from the December GLB. SI, ENU, Z up."""
+"""Reproduce the native MoonFall models from glb/moonfall.glb. SI, ENU, Z up."""
 from pathlib import Path
 import struct
 import json

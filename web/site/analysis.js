@@ -154,10 +154,10 @@ function showRoute(r){
   for(const tr of $('results').children)tr.classList.toggle('chosen',+tr.dataset.n===r.n);
 }
 function answers(D,H,results){
-  const valid=results.filter(v=>!v.issue).sort((a,b)=>a.kg-b.kg),original=valid.find(v=>v.free),best=valid[0];
+  const valid=results.filter(v=>!v.issue).sort((a,b)=>a.kg-b.kg),natural=valid.find(v=>v.free),best=valid[0];
   last={D,H,results,chosen:best};
   const text=(title,v,highlight)=>'<div class="'+(highlight?'winner':'')+'"><strong>'+title+'</strong><b>'+(v?v.n+(v.n===1?' hop':' hops'):'No plan found')+'</b><span>'+(v?fmt(v.kg,2)+' kg · '+fmt(v.time,1)+' s · peak '+fmt(v.peak,1)+' m':'Try a higher cap or shorter range.')+'</span></div>';
-  $('summary').innerHTML=text('Original arcs',original,false)+text('Height-aware arcs',best,true);
+  $('summary').innerHTML=text('Natural arcs',natural,false)+text('Height-constrained arcs',best,true);
   $('results').replaceChildren();
   for(const v of results){
     const tr=el('tr');tr.dataset.n=v.n;

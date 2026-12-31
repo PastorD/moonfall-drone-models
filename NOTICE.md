@@ -1,12 +1,12 @@
 # Attribution and scope
 
-The three-legged MoonFall model is an independent reconstruction based on NASA/JPL-Caltech reference imagery. Credit NASA/JPL-Caltech for the visual reference. The December GLB, material groups, dimensions, collision proxies, estimated physical parameters and control models are a simulation interpretation. No NASA or JPL endorsement is implied.
+The three-legged MoonFall model is an independent reconstruction based on NASA/JPL-Caltech reference imagery. Credit NASA/JPL-Caltech for the visual reference. The GLB, material groups, dimensions, collision proxies, estimated physical parameters and control models are a simulation interpretation. No NASA or JPL endorsement is implied.
 
 - [NASA MoonFall drone gallery](https://www.nasa.gov/gallery/moonfall-drones/)
 - [NASA/JPL-Caltech MoonFall design update](https://www.nasa.gov/missions/moonfall/nasas-moonfall-lunar-drones-taking-shape-at-jpl/)
 - [NASA media and identifier guidance](https://www.nasa.gov/nasa-brand-center/images-and-media/)
 
-The web application adapts code, styling, surface data and the texture-generation pipeline from [PastorD/promise-rover-models, commit 181ec50ed5e2011c8b79cd304f948502c4434f7c](https://github.com/PastorD/promise-rover-models/tree/181ec50ed5e2011c8b79cd304f948502c4434f7c). Copyright (c) 2026 PROMISE reconstruction contributors. Its MIT code notice is retained in LICENSE. The hop solver and visual model are derived from the MoonFall work for this project.
+The web application adapts code, styling, surface data and the texture-generation pipeline from [PastorD/promise-rover-models, commit 181ec50ed5e2011c8b79cd304f948502c4434f7c](https://github.com/PastorD/promise-rover-models/tree/181ec50ed5e2011c8b79cd304f948502c4434f7c). Copyright (c) 2026 PROMISE reconstruction contributors. Its MIT code notice is retained in LICENSE.
 
 The polar map and terrain tiles in `web/data/polar/` derive from the [LRO Lunar Orbiter Laser Altimeter gridded polar product LDEM_80S_80M, V2.0](https://pds-geosciences.wustl.edu/lro/lro-l-lola-3-rdr-v1/lrolol_1xxx/data/lola_gdr/polar/img/ldem_80s_80m.lbl). Credit David E. Smith and the LRO LOLA Team, NASA Goddard Space Flight Center, NASA Planetary Data System, LRO-L-LOLA-4-GDR-V1.0. The mission grid preserves the half-metre sample values. The overview averages 8 × 8 pixels. The application adds its own hillshade, interpolation, landing pad and procedural surface details. Preset coordinates for named ridges, craters, rims and massifs follow NASA’s [Lunar Surface Data Book, Rev A, Table A2-2](https://ntrs.nasa.gov/citations/20230007818). These coordinates identify reference locations and imply no landing recommendation.
 
